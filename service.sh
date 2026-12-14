@@ -1,121 +1,173 @@
 #!/system/bin/sh
-# CPU Control - service stage.
-# Reads user config from module dir, applies it in a light loop, and writes
-# live status to a file that WebUI reads. All writes are guarded.
+# CPU Control - Flagship Service Daemon (v2.0)
 
 MODDIR=${0%/*}
 CFG="$MODDIR/config"
 STATUS="$MODDIR/status.txt"
 mkdir -p "$CFG" 2>/dev/null
 
-# ---------- helpers ----------
-is_num() { case "$1" in ''|*[!0-9]*) return 1;; *) return 0;; esac; }
-
+# ================= 底层安全写入 =================
 safe_write() {
-  # $1 = path, $2 = value. Returns 0 on success (node writable and value applied).
   local p="$1" v="$2"
-  [ -e "$p" ] || return 1
-  [ -w "$p" ] || return 1
-  echo "$v" > "$p" 2>/dev/null || return 1
-  # verify
+  [ -e "$p" ] && [ -w "$p" ] || return 1
+  echo "$v" > "$p" 2>/dev/null
   local cur; cur=$(cat "$p" 2>/dev/null)
   [ "$cur" = "$v" ] || return 1
   return 0
 }
 
-# Find the cpufreq dir for a logical cluster label written by WebUI.
-# WebUI writes e.g. cluster0_path=/sys/devices/system/cpu/cpu0/cpufreq
 get_cfg() { cat "$CFG/$1" 2>/dev/null; }
 
-apply_cluster() {
-  local key="$1"  # cluster0 / cluster1 / cluster2
-  local dir; dir=$(get_cfg "${key}_path")
-  [ -n "$dir" ] && [ -d "$dir" ] || return 0
-  local mode; mode=$(get_cfg "${key}_mode")   # default / min / max / lock
-  [ -n "$mode" ] || return 0
+# ================= 智能温控 (带滞回) =================
+# 配置变量: temp_threshold (触发降频温度), temp_recover (恢复温度)
+auto_thermal() {
+  local enable=$(get_cfg "thermal_auto")
+  [ "$enable" = "1" ] || return 0
 
-  case "$mode" in
-    default) return 0 ;;  # do nothing, let original backup / governor take over
-    min)
-      local v; v=$(get_cfg "${key}_min")
-      is_num "$v" && safe_write "$dir/scaling_min_freq" "$v"
-      ;;
-    max)
-      local v; v=$(get_cfg "${key}_max")
-      is_num "$v" && safe_write "$dir/scaling_max_freq" "$v"
-      ;;
-    lock)
-      # try userspace governor first; if it fails, fall back to min=max
-      local v; v=$(get_cfg "${key}_lock")
-      is_num "$v" || return 0
-      safe_write "$dir/scaling_governor" "userspace" 2>/dev/null
-      if ! safe_write "$dir/scaling_setspeed" "$v" 2>/dev/null; then
-        safe_write "$dir/scaling_min_freq" "$v" 2>/dev/null
-        safe_write "$dir/scaling_max_freq" "$v" 2>/dev/null
+  local thres=$(get_cfg "temp_threshold")
+  local recover=$(get_cfg "temp_recover")
+  [ -z "$thres" ] && thres=75000
+  [ -z "$recover" ] && recover=60000
+
+  local max_temp=0
+  # 智能筛选核心温区 (soc, cpu, gpu, battery, skin)
+  for tz in /sys/class/thermal/thermal_zone*; do
+    local type=$(cat "$tz/type" 2>/dev/null | tr 'A-Z' 'a-z')
+    if echo "$type" | grep -qE "cpu|soc|gpu|battery|skin|tsens"; then
+      local t=$(cat "$tz/temp" 2>/dev/null)
+      if [ -n "$t" ] && [ "$t" -gt 0 ]; then
+        # 兼容摄氏度与毫摄氏度 (<200 视为摄氏度)
+        if [ "$t" -lt 200 ]; then t=$((t * 1000)); fi
+        if [ "$t" -gt "$max_temp" ]; then max_temp=$t; fi
       fi
-      ;;
-  esac
+    fi
+  done
+
+  local state=$(get_cfg "thermal_state") # 0=正常, 1=降温中
+  
+  if [ "$max_temp" -ge "$thres" ] && [ "$state" != "1" ]; then
+    echo "1" > "$CFG/thermal_state"
+    # 触发降频: 锁定大核最高频至中档
+    for d in /sys/devices/system/cpu/cpufreq/policy7 /sys/devices/system/cpu/cpu7/cpufreq; do
+      [ -d "$d" ] && safe_write "$d/scaling_max_freq" "2200000"
+    done
+  elif [ "$max_temp" -le "$recover" ] && [ "$state" = "1" ]; then
+    echo "0" > "$CFG/thermal_state"
+    # 解除降频: 恢复用户设定上限或默认最高
+    local max_v=$(get_cfg "cluster2_max")
+    if [ -z "$max_v" ]; then
+      max_v=$(cat /sys/devices/system/cpu/cpu7/cpufreq/cpuinfo_max_freq 2>/dev/null)
+    fi
+    for d in /sys/devices/system/cpu/cpufreq/policy7 /sys/devices/system/cpu/cpu7/cpufreq; do
+      [ -n "$max_v" ] && safe_write "$d/scaling_max_freq" "$max_v"
+    done
+  fi
 }
 
-# ColorOS ceiling: if user enabled bypass, keep nudging the ceiling nodes.
-apply_ceiling() {
-  local bypass; bypass=$(get_cfg "ceiling_bypass")
-  [ "$bypass" = "1" ] || return 0
+# ================= 电池守护 (BatteryGuard) =================
+auto_battery() {
+  local limit=$(get_cfg "battery_limit")
+  [ -z "$limit" ] || [ "$limit" = "0" ] && return 0
 
-  local msm="/sys/kernel/msm_performance/parameters/cpu_max_freq"
-  if [ -w "$msm" ]; then
-    # Read the hardware max from the big cluster as the ceiling target
-    local big_max=""
-    for d in /sys/devices/system/cpu/cpu7/cpufreq /sys/devices/system/cpu/cpu4/cpufreq; do
-      if [ -r "$d/cpuinfo_max_freq" ]; then
-        big_max=$(cat "$d/cpuinfo_max_freq" 2>/dev/null)
+  local cap=$(cat /sys/class/power_supply/battery/capacity 2>/dev/null)
+  local status=$(cat /sys/class/power_supply/battery/status 2>/dev/null)
+  [ -z "$cap" ] && return 0
+
+  local stop_cap=$limit
+  local start_cap=$((limit - 3))
+
+  if [ "$cap" -ge "$stop_cap" ] && [ "$status" = "Charging" ]; then
+    # 寻找停充节点 (高通通常为 charging_enabled, 极性可能相反)
+    for node in /sys/class/power_supply/battery/charging_enabled /sys/class/power_supply/battery/input_suspend /sys/class/power_supply/battery/batt_slate_mode; do
+      if [ -e "$node" ]; then
+        safe_write "$node" "0" || safe_write "$node" "1"
         break
       fi
     done
-    if is_num "$big_max"; then
-      safe_write "$msm" "$big_max" || true
-    fi
-  fi
-
-  local go="/proc/game_opt/disable_cpufreq_limit"
-  if [ -w "$go" ]; then
-    safe_write "$go" "1" || true
+  elif [ "$cap" -le "$start_cap" ] && [ "$status" = "Discharging" ]; then
+    for node in /sys/class/power_supply/battery/charging_enabled /sys/class/power_supply/battery/input_suspend /sys/class/power_supply/battery/batt_slate_mode; do
+      if [ -e "$node" ]; then
+        safe_write "$node" "1" || safe_write "$node" "0"
+        break
+      fi
+    done
   fi
 }
 
-# ---------- main loop ----------
-# Write a status snapshot once per loop. WebUI polls this file.
+# ================= 应用用户指令 =================
+apply_user_cmds() {
+  for i in 0 1 2; do
+    local dir=$(get_cfg "cluster${i}_path")
+    [ -n "$dir" ] && [ -d "$dir" ] || continue
+    
+    # 如果处于温控强制降频状态，且是簇2，跳过用户指令
+    if [ "$i" = "2" ] && [ "$(get_cfg thermal_state)" = "1" ]; then continue; fi
+
+    local mode=$(get_cfg "cluster${i}_mode")
+    [ -z "$mode" ] && continue
+
+    case "$mode" in
+      min) safe_write "$dir/scaling_min_freq" "$(get_cfg cluster${i}_min)" ;;
+      max) safe_write "$dir/scaling_max_freq" "$(get_cfg cluster${i}_max)" ;;
+      lock)
+        local v=$(get_cfg "cluster${i}_lock")
+        safe_write "$dir/scaling_governor" "userspace" 2>/dev/null
+        safe_write "$dir/scaling_setspeed" "$v" || {
+          safe_write "$dir/scaling_min_freq" "$v"
+          safe_write "$dir/scaling_max_freq" "$v"
+        }
+        ;;
+    esac
+  done
+
+  # 解除 ColorOS 天花板
+  if [ "$(get_cfg ceiling_bypass)" = "1" ]; then
+    local big_max=$(cat /sys/devices/system/cpu/cpu7/cpufreq/cpuinfo_max_freq 2>/dev/null)
+    [ -n "$big_max" ] && safe_write "/sys/kernel/msm_performance/parameters/cpu_max_freq" "$big_max"
+    safe_write "/proc/game_opt/disable_cpufreq_limit" "1"
+  fi
+}
+
+# ================= 写入状态快照 (供 WebUI 拉取) =================
 write_status() {
   local tmp="$STATUS.tmp"
   : > "$tmp" 2>/dev/null
   {
-    echo "ts=$(date '+%H:%M:%S' 2>/dev/null)"
-    echo "ceiling_bypass=$(get_cfg ceiling_bypass)"
+    echo "ts=$(date '+%H:%M:%S')"
+    echo "thermal_state=$(get_cfg thermal_state)"
+    
+    # 温度矩阵
+    local max_temp=0
+    for tz in /sys/class/thermal/thermal_zone*; do
+      local t=$(cat "$tz/temp" 2>/dev/null)
+      [ -n "$t" ] && [ "$t" -lt 200 ] && t=$((t*1000))
+      [ -n "$t" ] && [ "$t" -gt "$max_temp" ] && max_temp=$t
+    done
+    echo "max_temp=${max_temp}"
+
+    # 电池数据
+    echo "battery_cap=$(cat /sys/class/power_supply/battery/capacity 2>/dev/null)"
+    echo "battery_status=$(cat /sys/class/power_supply/battery/status 2>/dev/null)"
+    echo "battery_temp=$(cat /sys/class/power_supply/battery/temp 2>/dev/null)"
+
+    # 簇频率
     for i in 0 1 2; do
-      local dir; dir=$(get_cfg "cluster${i}_path")
-      [ -n "$dir" ] || continue
-      echo "cluster${i}_path=$dir"
-      for f in scaling_cur_freq scaling_min_freq scaling_max_freq scaling_governor; do
-        if [ -r "$dir/$f" ]; then
-          echo "cluster${i}_${f}=$(cat "$dir/$f" 2>/dev/null | tr -d '\n')"
-        fi
+      local dir=$(get_cfg "cluster${i}_path")
+      [ -z "$dir" ] && continue
+      for f in scaling_cur_freq scaling_min_freq scaling_max_freq; do
+        [ -r "$dir/$f" ] && echo "cluster${i}_${f}=$(cat "$dir/$f" 2>/dev/null)"
       done
     done
-    if [ -r "/sys/class/thermal/thermal_zone0/temp" ]; then
-      echo "temp0=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null)"
-    fi
   } > "$tmp" 2>/dev/null
   mv -f "$tmp" "$STATUS" 2>/dev/null
 }
 
-# Initial delay so system settles
-sleep 5
-
+# ================= 主循环 =================
+sleep 10
 while true; do
-  apply_ceiling
-  apply_cluster cluster0
-  apply_cluster cluster1
-  apply_cluster cluster2
+  auto_thermal
+  auto_battery
+  apply_user_cmds
   write_status
-  sleep 15
+  sleep 5
 done
