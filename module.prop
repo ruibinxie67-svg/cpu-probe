@@ -1,6 +1,6 @@
 id=cpu-probe
-name=CPU Probe (OnePlus 12 / ColorOS 17)
-version=v0.1.0-probe
-versionCode=1
+name=CPU Control (OnePlus 12 / ColorOS 17)
+version=v1.0.0
+versionCode=100
 author=cpu-probe
-description=Minimal feasibility probe for OnePlus 12 ColorOS 17. Reads cpufreq nodes and checks max_freq writability. No system modification.
+description=Real-time CPU frequency monitoring and control for OnePlus 12 / ColorOS 17. Supports per-cluster min/max locking, governor switching, ColorOS ceiling bypass, and one-tap restore. All writes are guarded; unsupported nodes are skipped.
