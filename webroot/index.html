@@ -6,17 +6,17 @@
 <title>CPU Control</title>
 <style>
   :root {
-    --bg: #0f1115;
-    --surface: rgba(30, 34, 42, 0.7);
-    --surface-high: rgba(45, 50, 60, 0.8);
-    --primary: #a8c7fa;
-    --on-primary: #003258;
-    --secondary: #8b90a0;
-    --on-surface: #e2e2e9;
-    --outline: rgba(255, 255, 255, 0.12);
-    --success: #6dd58c;
-    --warning: #f9c74f;
-    --danger: #f94144;
+    --bg: #08090c;
+    --surface: rgba(22, 26, 34, 0.55);
+    --surface-high: rgba(40, 46, 58, 0.7);
+    --primary: #7aa2f7;
+    --on-primary: #0b1522;
+    --secondary: #a9b1d6;
+    --on-surface: #c0caf5;
+    --outline: rgba(255,255,255,0.12);
+    --success: #9ece6a;
+    --warning: #e0af68;
+    --danger: #f7768e;
     --radius-xl: 28px;
     --radius-lg: 20px;
     --radius-md: 14px;
@@ -25,206 +25,207 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
     margin: 0; background: var(--bg); color: var(--on-surface);
-    font-family: var(--font); padding: 24px 16px 80px;
-    background-image: radial-gradient(circle at 50% 0%, #1a1f2b 0%, var(--bg) 70%);
+    font-family: var(--font); padding: 0 0 88px;
+    background-image: radial-gradient(ellipse at 20% 0%, #1a2333 0%, #08090c 55%);
     background-attachment: fixed; overflow-x: hidden;
+    min-height: 100vh;
   }
-  .header { margin-bottom: 24px; padding: 0 8px; }
-  .header h1 { font-size: 28px; font-weight: 700; margin: 0; letter-spacing: -0.5px; color: #fff; }
+  .page { display: none; padding: 24px 16px 0; }
+  .page.active { display: block; animation: pageIn 0.35s cubic-bezier(0.22,1,0.36,1); }
+  @keyframes pageIn { from { opacity: 0; transform: translateY(14px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+  .header { margin-bottom: 22px; padding: 0 6px; }
+  .header h1 { font-size: 28px; font-weight: 800; margin: 0; color: #fff; letter-spacing: -0.6px; }
   .header p { font-size: 13px; color: var(--secondary); margin: 4px 0 0; }
 
-  /* 玻璃拟态卡片 */
+  /* ---- Liquid Glass card ---- */
   .glass-card {
-    background: var(--surface); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
-    border: 1px solid var(--outline); border-radius: var(--radius-xl);
+    position: relative; overflow: hidden;
+    background: var(--surface);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: var(--radius-xl);
     padding: 20px; margin-bottom: 16px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
-    transition: transform 0.2s ease, background 0.3s;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12);
+    transition: transform 0.22s cubic-bezier(0.22,1,0.36,1), box-shadow 0.22s;
   }
-  .glass-card:active { transform: scale(0.98); }
-  .card-title { font-size: 16px; font-weight: 600; margin: 0 0 16px; display: flex; justify-content: space-between; align-items: center; }
-  .badge { font-size: 12px; padding: 4px 12px; border-radius: 20px; background: var(--surface-high); color: var(--secondary); }
+  .glass-card::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 45%, transparent 55%, rgba(255,255,255,0.04) 100%);
+  }
+  .glass-card:active { transform: scale(0.98); box-shadow: 0 6px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.16); }
 
-  /* 仪表盘 */
-  .dashboard { display: flex; justify-content: space-around; }
-  .dial { width: 110px; height: 110px; position: relative; display: flex; justify-content: center; align-items: center; }
+  .card-title { font-size: 16px; font-weight: 700; margin: 0 0 16px; display: flex; justify-content: space-between; align-items: center; color: #fff; position: relative; z-index: 1; }
+  .badge { font-size: 11px; padding: 4px 12px; border-radius: 20px; background: rgba(255,255,255,0.08); color: var(--secondary); }
+
+  /* ---- Dashboard dials ---- */
+  .dashboard { display: flex; justify-content: space-around; position: relative; z-index: 1; }
+  .dial { width: 112px; height: 112px; position: relative; display: flex; justify-content: center; align-items: center; }
   .dial svg { transform: rotate(-90deg); width: 100%; height: 100%; }
-  .dial circle { fill: none; stroke-width: 10; stroke-linecap: round; }
-  .dial .track { stroke: var(--surface-high); }
-  .dial .progress { transition: stroke-dashoffset 0.8s cubic-bezier(0.4,0,0.2,1), stroke 0.3s; }
+  .dial circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+  .dial .track { stroke: rgba(255,255,255,0.06); }
+  .dial .progress { transition: stroke-dashoffset 0.9s cubic-bezier(0.4,0,0.2,1), stroke 0.3s; }
   .dial .text { position: absolute; text-align: center; }
-  .dial .val { font-size: 24px; font-weight: 700; }
-  .dial .unit { font-size: 11px; color: var(--secondary); margin-top: 2px; }
+  .dial .val { font-size: 24px; font-weight: 800; color: #fff; }
+  .dial .unit { font-size: 10px; color: var(--secondary); margin-top: 2px; }
 
-  /* CPU 进度条 */
-  .cpu-row { margin-bottom: 16px; }
-  .cpu-info { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
-  .cpu-info b { font-size: 15px; color: #fff; }
-  .bar-track { height: 12px; background: var(--surface-high); border-radius: 6px; overflow: hidden; }
-  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), #d0e3ff); width: 0%; border-radius: 6px; transition: width 0.4s ease; }
+  /* ---- CPU bars ---- */
+  .cpu-row { margin-bottom: 14px; position: relative; z-index: 1; }
+  .cpu-info { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 7px; color: var(--secondary); }
+  .cpu-info b { font-size: 15px; color: #fff; font-variant-numeric: tabular-nums; }
+  .bar-track { height: 10px; background: rgba(0,0,0,0.45); border-radius: 5px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), #bb9af7); width: 0%; border-radius: 5px; transition: width 0.4s cubic-bezier(0.4,0,0.2,1); }
 
-  /* 按钮与输入 */
-  .btn-group { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  /* ---- Buttons ---- */
+  .btn-group { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; position: relative; z-index: 1; }
   .btn {
-    flex: 1; min-width: 70px; padding: 14px 16px; border-radius: var(--radius-lg);
-    font-size: 14px; font-weight: 600; border: none;
+    flex: 1; min-width: 68px; padding: 13px 14px; border-radius: var(--radius-md);
+    font-size: 14px; font-weight: 700; border: none;
     background: var(--surface-high); color: var(--on-surface);
-    transition: all 0.2s; cursor: pointer; display: flex; justify-content: center; align-items: center;
+    transition: transform 0.15s, background 0.2s, box-shadow 0.2s; cursor: pointer;
+    display: flex; justify-content: center; align-items: center; gap: 6px;
   }
-  .btn:active { transform: scale(0.95); background: rgba(255,255,255,0.1); }
-  .btn.primary { background: var(--primary); color: var(--on-primary); }
-  .btn.green { background: var(--success); color: #00391a; }
-  .btn.danger { background: rgba(249, 65, 68, 0.15); color: var(--danger); }
+  .btn:active { transform: scale(0.94); }
+  .btn.primary { background: var(--primary); color: var(--on-primary); box-shadow: 0 4px 16px rgba(122,162,247,0.3); }
+  .btn.green { background: var(--success); color: #0a1a05; box-shadow: 0 4px 16px rgba(158,206,106,0.25); }
+  .btn.danger { background: rgba(247,118,142,0.14); color: var(--danger); }
 
   .input-field {
-    width: 100%; background: var(--bg); border: 1px solid var(--outline);
+    width: 100%; background: rgba(0,0,0,0.35); border: 1px solid var(--outline);
     border-radius: var(--radius-md); padding: 14px; color: #fff;
-    font-size: 16px; outline: none; margin-top: 12px; transition: border 0.2s;
+    font-size: 16px; outline: none; margin-top: 12px; transition: border 0.2s, box-shadow 0.2s;
+    position: relative; z-index: 1;
   }
-  .input-field:focus { border-color: var(--primary); }
+  .input-field:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(122,162,247,0.15); }
 
-  /* 开关 */
-  .switch { position: relative; display: inline-block; width: 52px; height: 30px; }
+  /* ---- Switch ---- */
+  .switch { position: relative; display: inline-block; width: 52px; height: 30px; z-index: 1; }
   .switch input { opacity: 0; width: 0; height: 0; }
-  .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--surface-high); transition: .3s; border-radius: 30px; }
-  .slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 4px; bottom: 4px; background-color: #fff; transition: .3s; border-radius: 50%; }
-  input:checked + .slider { background-color: var(--primary); }
+  .slider { position: absolute; cursor: pointer; inset: 0; background: var(--surface-high); transition: 0.3s; border-radius: 30px; }
+  .slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 4px; bottom: 4px; background: #fff; transition: 0.3s cubic-bezier(0.22,1,0.36,1); border-radius: 50%; }
+  input:checked + .slider { background: var(--primary); }
   input:checked + .slider:before { transform: translateX(22px); }
 
-  .row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; position: relative; z-index: 1; }
   .row + .row { border-top: 1px solid var(--outline); }
-  .label { font-size: 15px; font-weight: 500; }
+  .label { font-size: 15px; font-weight: 600; color: #fff; }
   .desc { font-size: 12px; color: var(--secondary); margin-top: 2px; }
+  .info-value { font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
 
-  /* Toast */
-  .toast-wrap { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
-  .toast {
-    background: #fff; color: #000; padding: 12px 24px; border-radius: 30px;
-    font-size: 14px; font-weight: 600; opacity: 0; transform: translateY(-20px);
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  /* ---- Core grid ---- */
+  .core-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; position: relative; z-index: 1; }
+  .core-chip {
+    padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700;
+    background: var(--surface-high); color: var(--secondary); border: 1px solid transparent;
+    cursor: pointer; transition: all 0.2s;
   }
+  .core-chip.online { color: var(--success); border-color: rgba(158,206,106,0.3); }
+  .core-chip.offline { color: var(--danger); border-color: rgba(247,118,142,0.3); opacity: 0.6; }
+
+  /* ---- Bottom nav ---- */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 72px;
+    background: rgba(10,12,18,0.82); backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    border-top: 1px solid var(--outline); display: flex; justify-content: space-around;
+    align-items: center; padding: 0 12px env(safe-area-inset-bottom);
+    z-index: 100;
+  }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--secondary); font-size: 10px; font-weight: 600; cursor: pointer; padding: 8px 14px; border-radius: 14px; transition: color 0.25s, background 0.25s; }
+  .nav-item.active { color: var(--primary); background: rgba(122,162,247,0.1); }
+  .nav-item svg { width: 22px; height: 22px; }
+
+  /* ---- Toast ---- */
+  .toast-wrap { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .toast { background: #fff; color: #000; padding: 12px 24px; border-radius: 30px; font-size: 13px; font-weight: 700; opacity: 0; transform: translateY(-16px); transition: all 0.3s cubic-bezier(0.22,1,0.36,1); box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
   .toast.show { opacity: 1; transform: translateY(0); }
   .toast.err { background: var(--danger); color: #fff; }
 </style>
 </head>
 <body>
-
 <div class="toast-wrap" id="toastWrap"></div>
 
-<div class="header">
-  <h1>CPU Control</h1>
-  <p>OnePlus 12 · ColorOS 17 · Material 3 Engine</p>
-</div>
-
-<!-- 系统状态仪表盘 -->
-<div class="glass-card">
-  <div class="card-title">
-    <span>系统状态</span>
-    <span class="badge" id="sysTime">--:--:--</span>
-  </div>
-  <div class="dashboard">
-    <div class="dial">
-      <svg viewBox="0 0 100 100">
-        <circle class="track" cx="50" cy="50" r="40"></circle>
-        <circle class="progress" id="tempCircle" cx="50" cy="50" r="40" stroke-dasharray="251" stroke-dashoffset="251" stroke="var(--warning)"></circle>
-      </svg>
-      <div class="text">
-        <div class="val" id="tempVal">--</div>
-        <div class="unit">核心温度 ℃</div>
-      </div>
-    </div>
-    <div class="dial">
-      <svg viewBox="0 0 100 100">
-        <circle class="track" cx="50" cy="50" r="40"></circle>
-        <circle class="progress" id="battCircle" cx="50" cy="50" r="40" stroke-dasharray="251" stroke-dashoffset="251" stroke="var(--success)"></circle>
-      </svg>
-      <div class="text">
-        <div class="val" id="battVal">--</div>
-        <div class="unit" id="battStatus">--</div>
-      </div>
+<!-- Dashboard -->
+<div id="page-dashboard" class="page active">
+  <div class="header"><h1>仪表盘</h1><p>实时系统状态总览</p></div>
+  <div class="glass-card">
+    <div class="card-title"><span>核心状态</span><span class="badge" id="sysTime">--:--:--</span></div>
+    <div class="dashboard">
+      <div class="dial"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="40"/><circle class="progress" id="tempCircle" cx="50" cy="50" r="40" stroke-dasharray="251" stroke-dashoffset="251" stroke="var(--warning)"/></svg><div class="text"><div class="val" id="tempVal">--</div><div class="unit">温度 ℃</div></div></div>
+      <div class="dial"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="40"/><circle class="progress" id="battCircle" cx="50" cy="50" r="40" stroke-dasharray="251" stroke-dashoffset="251" stroke="var(--success)"/></svg><div class="text"><div class="val" id="battVal">--</div><div class="unit" id="battStatus">--</div></div></div>
     </div>
   </div>
-</div>
-
-<!-- 实时频率 -->
-<div class="glass-card">
-  <div class="card-title">实时频率</div>
-  <div id="cpuBars"></div>
-</div>
-
-<!-- 智能温控 -->
-<div class="glass-card">
-  <div class="card-title">
-    <span>智能温控保护</span>
-    <label class="switch"><input type="checkbox" id="thermalSwitch" onchange="toggleThermal(this)"><span class="slider"></span></label>
+  <div class="glass-card">
+    <div class="card-title">实时频率 (MHz)</div>
+    <div id="cpuBars"></div>
   </div>
-  <div class="row">
-    <div><div class="label">触发降频温度</div><div class="desc">达到此温度时自动限制大核</div></div>
-    <div style="width: 80px;"><input type="number" class="input-field" id="tempThreshold" value="75" onchange="saveThermalCfg()"></div>
-  </div>
-  <div class="row">
-    <div><div class="label">恢复安全温度</div><div class="desc">降至此时恢复原有频率</div></div>
-    <div style="width: 80px;"><input type="number" class="input-field" id="tempRecover" value="60" onchange="saveThermalCfg()"></div>
+  <div class="glass-card">
+    <div class="card-title">预设模式</div>
+    <div class="btn-group" id="presetGroup"></div>
   </div>
 </div>
 
-<!-- 电池守护 -->
-<div class="glass-card">
-  <div class="card-title">电池健康守护</div>
-  <div class="row">
-    <div><div class="label">充电上限限制</div><div class="desc">达到上限自动停充，延长寿命</div></div>
-    <div style="width: 80px;"><input type="number" class="input-field" id="battLimit" placeholder="如 80" onchange="saveBatteryCfg()"></div>
+<!-- CPU -->
+<div id="page-cpu" class="page">
+  <div class="header"><h1>CPU 控制</h1><p>簇级频率与核心热插拔</p></div>
+  <div id="clusterContainer"></div>
+  <div class="glass-card">
+    <div class="card-title">核心在线状态</div>
+    <p style="font-size:12px; color:var(--secondary); margin:0;">点击核心编号切换在线/离线。CPU 0 通常不可离线。</p>
+    <div class="core-grid" id="coreGrid"></div>
   </div>
 </div>
 
-<!-- ColorOS 天花板 -->
-<div class="glass-card">
-  <div class="card-title">ColorOS 频率天花板</div>
-  <div class="row" style="border: none;">
-    <div><div class="label">解除系统限制</div><div class="desc">释放骁龙 8 Gen 3 全部性能</div></div>
-    <label class="switch"><input type="checkbox" id="ceilingSwitch" onchange="toggleCeiling(this)"><span class="slider"></span></label>
+<!-- Battery -->
+<div id="page-battery" class="page">
+  <div class="header"><h1>电池</h1><p>健康信息与充电管理</p></div>
+  <div class="glass-card">
+    <div class="card-title">实时信息</div>
+    <div class="row"><span class="label">电量</span><span class="info-value" id="battCapInfo">--</span></div>
+    <div class="row"><span class="label">状态</span><span class="info-value" id="battStatusInfo">--</span></div>
+    <div class="row"><span class="label">电压</span><span class="info-value" id="battVoltInfo">--</span></div>
+    <div class="row"><span class="label">电流</span><span class="info-value" id="battCurrentInfo">--</span></div>
+    <div class="row"><span class="label">健康度</span><span class="info-value" id="battHealthInfo">--</span></div>
+  </div>
+  <div class="glass-card">
+    <div class="card-title">充电上限控制</div>
+    <p style="font-size:12px; color:var(--secondary); margin:0;">达到上限后自动停止充电，降至上限-3%时恢复。输入0关闭。</p>
+    <div class="row" style="border:none; margin-top:10px;">
+      <span class="label">上限 (%)</span>
+      <input type="number" class="input-field" id="battLimitInput" placeholder="例如 80" style="width:110px; text-align:right;">
+    </div>
+    <button class="btn primary" style="width:100%; margin-top:14px;" onclick="saveBatteryLimit()">保存上限</button>
   </div>
 </div>
 
-<!-- 分簇控制 -->
-<div id="clusterContainer"></div>
-
-<!-- 恢复 -->
-<div class="glass-card" style="background: transparent; border: none; padding: 0;">
-  <button class="btn danger" style="width: 100%; padding: 18px; border-radius: var(--radius-xl);" onclick="restoreAll(this)">一键恢复全部默认值</button>
+<!-- Bottom nav -->
+<div class="bottom-nav">
+  <div class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg><span>仪表盘</span></div>
+  <div class="nav-item" data-page="cpu" onclick="navigate('cpu')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 9H9v6h6V9zm-2 4h-2v-2h2v2zm8-2V9h-2V7c0-1.1-.9-2-2-2h-2V3h-2v2h-2V3H9v2H7c-1.1 0-2 .9-2 2v2H3v2h2v2H3v2h2v2c0 1.1.9 2 2 2h2v2h2v-2h2v2h2v-2h2c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2zm-4 6H7V7h10v10z"/></svg><span>CPU</span></div>
+  <div class="nav-item" data-page="battery" onclick="navigate('battery')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4zM11 20v-5.5H9L13 7v5.5h2L11 20z"/></svg><span>电池</span></div>
 </div>
 
 <script>
-// ================== 增强版 KSU 通信层 ==================
 const MOD = '/data/adb/modules/cpu-probe';
 const CFG = MOD + '/config';
 let cbCounter = 0;
 
 function ksuExec(cmd) {
   return new Promise((resolve, reject) => {
-    const cbName = `_ksu_cb_${Date.now()}_${cbCounter++}`;
-    window[cbName] = (errno, stdout, stderr) => {
-      delete window[cbName];
-      if (errno === 0) resolve(stdout || '');
-      else if (errno === 1) resolve(stdout || ''); // 容忍 errno 1，尝试返回 stdout
-      else reject(new Error(`执行失败 errno=${errno} ${stderr || ''}`));
+    const cb = `_ksu_${Date.now()}_${cbCounter++}`;
+    window[cb] = (errno, stdout, stderr) => {
+      delete window[cb];
+      if (errno === 0 || stdout) resolve(stdout || '');
+      else reject(new Error(`errno=${errno} ${stderr || ''}`));
     };
-    const timer = setTimeout(() => { delete window[cbName]; reject(new Error('通信超时')); }, 8000);
-
+    const t = setTimeout(() => { delete window[cb]; reject(new Error('timeout')); }, 8000);
     try {
-      if (window.ksu && typeof window.ksu.exec === 'function') {
-        // 核心修复：全局 su 包裹，绕过白名单和权限限制
-        const fullCmd = `su -c '${cmd.replace(/'/g, "'\\''")}'`;
-        window.ksu.exec(fullCmd, '{}', cbName);
-      } else {
-        clearTimeout(timer);
-        resolve('');
-      }
-    } catch (e) {
-      clearTimeout(timer);
-      reject(e);
-    }
+      if (window.ksu && typeof ksu.exec === 'function') {
+        ksu.exec(cmd, '{}', cb);
+      } else { clearTimeout(t); resolve(''); }
+    } catch (e) { clearTimeout(t); reject(e); }
   });
 }
 
@@ -232,204 +233,176 @@ async function writeCfg(k, v) {
   const s = String(v).replace(/'/g, "'\\''");
   await ksuExec(`mkdir -p ${CFG} && printf '%s' '${s}' > ${CFG}/${k}`);
 }
-async function readCfg(k) {
-  return (await ksuExec(`cat ${CFG}/${k} 2>/dev/null`)).trim();
-}
+async function readCfg(k) { return (await ksuExec(`cat ${CFG}/${k} 2>/dev/null`)).trim(); }
 
-// ================== UI 工具 ==================
-function toast(msg, isErr = false) {
-  const wrap = document.getElementById('toastWrap');
+function toast(msg, err) {
+  const w = document.getElementById('toastWrap');
   const el = document.createElement('div');
-  el.className = 'toast' + (isErr ? ' err' : '');
-  el.textContent = msg;
-  wrap.appendChild(el);
+  el.className = 'toast' + (err ? ' err' : '');
+  el.textContent = msg; w.appendChild(el);
   requestAnimationFrame(() => el.classList.add('show'));
-  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 2500);
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 2200);
 }
-
-function setBtnLoading(btn, loading) {
+function setLoading(btn, on) {
   if (!btn) return;
-  if (loading) {
-    btn.dataset.old = btn.textContent;
-    btn.textContent = '处理中...';
-    btn.disabled = true;
-    btn.style.opacity = '0.6';
-  } else {
-    btn.textContent = btn.dataset.old;
-    btn.disabled = false;
-    btn.style.opacity = '1';
-  }
+  if (on) { btn.dataset.old = btn.textContent; btn.textContent = '...'; btn.disabled = true; btn.style.opacity = 0.6; }
+  else { btn.textContent = btn.dataset.old; btn.disabled = false; btn.style.opacity = 1; }
 }
 
-// ================== 业务逻辑 ==================
+const pages = document.querySelectorAll('.page');
+const navItems = document.querySelectorAll('.nav-item');
+function navigate(id) {
+  pages.forEach(p => p.classList.remove('active'));
+  navItems.forEach(n => n.classList.remove('active'));
+  document.getElementById(`page-${id}`).classList.add('active');
+  document.querySelector(`.nav-item[data-page="${id}"]`).classList.add('active');
+  if (id === 'dashboard') pollDashboard();
+  if (id === 'cpu') pollCpu();
+  if (id === 'battery') pollBattery();
+}
+
 let clusters = [];
 
-async function initClusters() {
+async function init() {
   try {
-    const raw = await ksuExec(`ls -d /sys/devices/system/cpu/cpufreq/policy* 2>/dev/null || ls -d /sys/devices/system/cpu/cpu*/cpufreq 2>/dev/null`);
-    if (!raw) throw new Error('未检测到 CPU 频率节点，请确认模块已刷入并重启');
+    const raw = await ksuExec(`ls -d /sys/devices/system/cpu/cpufreq/policy* 2>/dev/null`);
+    if (!raw) throw new Error('未检测到 cpufreq 节点');
+    clusters = [...new Set(raw.split('\n').map(s => s.trim()).filter(Boolean))].slice(0, 3);
+    clusters.forEach((dir, i) => writeCfg(`cluster${i}_path`, dir));
 
-    let dirs = raw.split('\n').map(s => s.trim()).filter(Boolean);
-    if (dirs.some(d => d.includes('policy'))) dirs = dirs.filter(d => d.includes('policy'));
-    clusters = [...new Set(dirs)].slice(0, 3);
-
-    const wrap = document.getElementById('clusterContainer');
+    // build CPU bars
     const barWrap = document.getElementById('cpuBars');
-    wrap.innerHTML = ''; barWrap.innerHTML = '';
-
+    barWrap.innerHTML = '';
     clusters.forEach((dir, i) => {
-      writeCfg(`cluster${i}_path`, dir);
-      barWrap.innerHTML += `
-        <div class="cpu-row">
-          <div class="cpu-info">
-            <span>簇 ${i}</span>
-            <b><span id="freqVal${i}">--</span> MHz</b>
-          </div>
-          <div class="bar-track"><div class="bar-fill" id="barFill${i}"></div></div>
-        </div>
-      `;
-      wrap.innerHTML += `
-        <div class="glass-card">
-          <div class="card-title">
-            <span>簇 ${i} 手动控制</span>
-            <span class="badge">${dir.split('/').pop()}</span>
-          </div>
-          <div class="btn-group">
-            <button class="btn" onclick="applyMode(${i}, 'min', this)">最低</button>
-            <button class="btn" onclick="applyMode(${i}, 'max', this)">最高</button>
-            <button class="btn primary" onclick="applyMode(${i}, 'lock', this)">锁频</button>
-            <button class="btn" onclick="applyMode(${i}, 'default', this)">解除</button>
-          </div>
-          <input type="number" class="input-field" id="input${i}" placeholder="输入目标频率 (kHz)" />
-        </div>
-      `;
+      barWrap.innerHTML += `<div class="cpu-row"><div class="cpu-info"><span>簇 ${i}</span><b><span id="freqVal${i}">--</span> MHz</b></div><div class="bar-track"><div class="bar-fill" id="barFill${i}"></div></div></div>`;
     });
 
-    // 恢复 UI 状态
-    document.getElementById('thermalSwitch').checked = (await readCfg('thermal_auto') === '1');
-    const t1 = await readCfg('temp_threshold'); if(t1) document.getElementById('tempThreshold').value = parseInt(t1)/1000;
-    const t2 = await readCfg('temp_recover'); if(t2) document.getElementById('tempRecover').value = parseInt(t2)/1000;
-    const batt = await readCfg('battery_limit'); if(batt) document.getElementById('battLimit').value = batt;
-    document.getElementById('ceilingSwitch').checked = (await readCfg('ceiling_bypass') === '1');
+    // build cluster cards
+    const wrap = document.getElementById('clusterContainer');
+    wrap.innerHTML = '';
+    clusters.forEach((dir, i) => {
+      wrap.innerHTML += `<div class="glass-card"><div class="card-title"><span>簇 ${i}</span><span class="badge">${dir.split('/').pop()}</span></div><div class="btn-group"><button class="btn" onclick="applyMode(${i},'min',this)">最低</button><button class="btn" onclick="applyMode(${i},'max',this)">最高</button><button class="btn primary" onclick="applyMode(${i},'lock',this)">锁频</button><button class="btn" onclick="applyMode(${i},'default',this)">解除</button></div><input type="number" class="input-field" id="input${i}" placeholder="目标频率 (kHz)"></div>`;
+    });
 
-    pollStatus();
-    setInterval(pollStatus, 2000);
-  } catch (e) {
-    toast(e.message, true);
-    document.getElementById('clusterContainer').innerHTML = `<div class="glass-card" style="text-align: center; color: var(--danger);">${e.message}</div>`;
-  }
+    // presets
+    const pg = document.getElementById('presetGroup');
+    pg.innerHTML = `<button class="btn" onclick="setPreset('powersave',this)">省电</button><button class="btn primary" onclick="setPreset('balanced',this)">均衡</button><button class="btn" onclick="setPreset('performance',this)">性能</button><button class="btn green" onclick="setPreset('gaming',this)">游戏</button>`;
+
+    // restore toggles
+    document.getElementById('battLimitInput').value = await readCfg('battery_limit');
+
+    pollDashboard();
+    setInterval(() => { if (document.getElementById('page-dashboard').classList.contains('active')) pollDashboard(); }, 2000);
+  } catch (e) { toast(e.message, true); }
 }
 
-async function pollStatus() {
+async function pollDashboard() {
   try {
     const txt = await ksuExec(`cat ${MOD}/status.txt 2>/dev/null`);
     if (!txt) return;
+    const m = {};
+    txt.split('\n').forEach(l => { const i = l.indexOf('='); if (i > 0) m[l.slice(0,i)] = l.slice(i+1); });
 
-    const map = {};
-    txt.split('\n').forEach(l => {
-      const idx = l.indexOf('=');
-      if (idx > 0) map[l.slice(0, idx)] = l.slice(idx + 1);
-    });
+    document.getElementById('sysTime').textContent = m.ts || '--:--:--';
 
-    document.getElementById('sysTime').textContent = map.ts || '--:--:--';
-
-    const temp = parseInt(map.max_temp || '0') / 1000;
-    const tempC = document.getElementById('tempCircle');
-    tempC.style.strokeDashoffset = 251 - (251 * Math.min(100, temp) / 100);
-    tempC.style.stroke = temp > 70 ? 'var(--danger)' : (temp > 55 ? 'var(--warning)' : 'var(--success)');
+    const temp = parseInt(m.max_temp || '0') / 1000;
+    const tc = document.getElementById('tempCircle');
+    tc.style.strokeDashoffset = 251 - 251 * Math.min(100, temp) / 100;
+    tc.style.stroke = temp > 70 ? 'var(--danger)' : (temp > 55 ? 'var(--warning)' : 'var(--success)');
     document.getElementById('tempVal').textContent = temp > 0 ? temp.toFixed(1) : '--';
 
-    const batt = parseInt(map.battery_cap || '0');
-    const battC = document.getElementById('battCircle');
-    battC.style.strokeDashoffset = 251 - (251 * batt / 100);
+    const batt = parseInt(m.battery_cap || '0');
+    const bc = document.getElementById('battCircle');
+    bc.style.strokeDashoffset = 251 - 251 * batt / 100;
     document.getElementById('battVal').textContent = batt || '--';
-    document.getElementById('battStatus').textContent = map.battery_status || '--';
+    document.getElementById('battStatus').textContent = m.battery_status || '--';
 
     clusters.forEach((_, i) => {
-      const cur = parseInt(map[`cluster${i}_scaling_cur_freq`] || '0');
-      const max = parseInt(map[`cluster${i}_scaling_max_freq`] || '1');
-      const pct = Math.min(100, Math.round(cur / max * 100));
-      const fEl = document.getElementById(`freqVal${i}`);
-      const bEl = document.getElementById(`barFill${i}`);
-      if (fEl) fEl.textContent = cur ? (cur / 1000).toFixed(0) : '--';
-      if (bEl) bEl.style.width = pct + '%';
+      const cur = parseInt(m[`cluster${i}_scaling_cur_freq`] || '0');
+      const max = parseInt(m[`cluster${i}_scaling_max_freq`] || '1');
+      document.getElementById(`freqVal${i}`).textContent = cur ? (cur/1000).toFixed(0) : '--';
+      document.getElementById(`barFill${i}`).style.width = Math.min(100, Math.round(cur/max*100)) + '%';
     });
-  } catch (e) { console.error(e); }
+  } catch (e) {}
+}
+
+async function pollCpu() {
+  try {
+    const txt = await ksuExec(`cat ${MOD}/status.txt 2>/dev/null`);
+    if (!txt) return;
+    const m = {};
+    txt.split('\n').forEach(l => { const i = l.indexOf('='); if (i > 0) m[l.slice(0,i)] = l.slice(i+1); });
+
+    const grid = document.getElementById('coreGrid');
+    grid.innerHTML = '';
+    for (let c = 0; c < 8; c++) {
+      const on = m[`core${c}_online`] !== '0';
+      const chip = document.createElement('div');
+      chip.className = `core-chip ${on ? 'online' : 'offline'}`;
+      chip.textContent = `CPU ${c}`;
+      chip.onclick = () => toggleCore(c, on);
+      grid.appendChild(chip);
+    }
+  } catch (e) {}
+}
+
+async function toggleCore(c, currentlyOn) {
+  if (c === 0) { toast('CPU 0 不可离线', true); return; }
+  const offline = await readCfg('offline_cores');
+  const set = new Set(offline.split(' ').filter(Boolean));
+  if (currentlyOn) set.add(String(c)); else set.delete(String(c));
+  await writeCfg('offline_cores', [...set].join(' '));
+  toast(`CPU ${c} 已${currentlyOn ? '离线' : '上线'}`);
+  setTimeout(pollCpu, 800);
+}
+
+async function pollBattery() {
+  try {
+    const txt = await ksuExec(`cat ${MOD}/status.txt 2>/dev/null`);
+    if (!txt) return;
+    const m = {};
+    txt.split('\n').forEach(l => { const i = l.indexOf('='); if (i > 0) m[l.slice(0,i)] = l.slice(i+1); });
+
+    document.getElementById('battCapInfo').textContent = (m.battery_cap || '--') + ' %';
+    document.getElementById('battStatusInfo').textContent = m.battery_status || '--';
+    const volt = parseInt(m.battery_voltage || '0');
+    document.getElementById('battVoltInfo').textContent = volt ? (volt/1000000).toFixed(2) + ' V' : '--';
+    const curr = parseInt(m.battery_current || '0');
+    document.getElementById('battCurrentInfo').textContent = curr ? (curr/1000).toFixed(0) + ' mA' : '--';
+    document.getElementById('battHealthInfo').textContent = (m.battery_health || '--') + (m.battery_health !== '--' ? ' %' : '');
+  } catch (e) {}
 }
 
 async function applyMode(i, mode, btn) {
-  const input = document.getElementById(`input${i}`);
-  const val = input ? input.value.trim() : '';
-  if (mode !== 'default' && !/^\d+$/.test(val)) {
-    toast('请输入正确的频率数值', true); return;
-  }
-  setBtnLoading(btn, true);
+  const val = document.getElementById(`input${i}`).value.trim();
+  if (mode !== 'default' && !/^\d+$/.test(val)) { toast('请输入有效频率', true); return; }
+  setLoading(btn, true);
   try {
-    if (mode === 'default') {
-      await writeCfg(`cluster${i}_mode`, 'default');
-      await ksuExec(`d="${clusters[i]}"; bk="${MOD}/backup"; g=$(ls "$bk"/*scaling_governor.bak 2>/dev/null | head -n1); [ -n "$g" ] && cat "$g" > "$d/scaling_governor" 2>/dev/null`);
-    } else {
-      await writeCfg(`cluster${i}_mode`, mode);
-      await writeCfg(`cluster${i}_${mode}`, val);
-    }
-    toast('指令已下发，将在 5 秒内生效');
-  } catch (e) {
-    toast('执行失败', true);
-  } finally {
-    setBtnLoading(btn, false);
-  }
+    if (mode === 'default') { await writeCfg(`cluster${i}_mode`, 'default'); await ksuExec(`d="${clusters[i]}"; bk="${MOD}/backup"; g=$(ls "$bk"/*scaling_governor.bak 2>/dev/null|head -n1); [ -n "$g" ] && cat "$g" > "$d/scaling_governor" 2>/dev/null`); }
+    else { await writeCfg(`cluster${i}_mode`, mode); await writeCfg(`cluster${i}_${mode}`, val); }
+    toast('指令已下发');
+  } catch (e) { toast('失败', true); }
+  finally { setLoading(btn, false); }
 }
 
-async function saveThermalCfg() {
-  const thres = document.getElementById('tempThreshold').value;
-  const rec = document.getElementById('tempRecover').value;
-  if(!thres || !rec) return;
-  await writeCfg('temp_threshold', parseInt(thres) * 1000);
-  await writeCfg('temp_recover', parseInt(rec) * 1000);
-  toast('温控阈值已保存');
-}
-
-async function toggleThermal(el) {
-  await writeCfg('thermal_auto', el.checked ? '1' : '0');
-  toast(el.checked ? '温控自动保护已开启' : '温控保护已关闭');
-}
-
-async function saveBatteryCfg() {
-  const limit = document.getElementById('battLimit').value;
-  await writeCfg('battery_limit', limit);
-  toast(limit ? `充电限制设为 ${limit}%` : '已取消充电限制');
-}
-
-async function toggleCeiling(el) {
-  await writeCfg('ceiling_bypass', el.checked ? '1' : '0');
-  toast(el.checked ? '已解除系统天花板' : '已恢复系统默认');
-}
-
-async function restoreAll(btn) {
-  if(!confirm('确认恢复所有频率为开机默认值？')) return;
-  setBtnLoading(btn, true);
+async function setPreset(name, btn) {
+  const map = { powersave: [1200000, 1800000, 2200000], balanced: [1800000, 2400000, 2800000], performance: [2200000, 2800000, 3200000], gaming: [2400000, 3000000, 3300000] };
+  const vals = map[name];
+  setLoading(btn, true);
   try {
-    await ksuExec(`for i in 0 1 2; do
-      d=$(cat "${CFG}/cluster\${i}_path" 2>/dev/null); [ -z "$d" ] && continue;
-      name=$(echo "$d" | sed 's|/sys/devices/system/cpu/||; s|/|_|g');
-      bk="${MOD}/backup";
-      for f in scaling_min_freq scaling_max_freq scaling_governor; do
-        src="$bk/\${name}_\${f}.bak";
-        [ -r "$src" ] && cat "$src" > "$d/$f" 2>/dev/null;
-      done
-    done`);
-    for(let i=0; i<clusters.length; i++) await writeCfg(`cluster${i}_mode`, 'default');
-    await writeCfg('ceiling_bypass', '0');
-    document.getElementById('ceilingSwitch').checked = false;
-    toast('恢复出厂设置成功');
-  } catch(e) {
-    toast('恢复失败', true);
-  } finally {
-    setBtnLoading(btn, false);
-  }
+    for (let i = 0; i < clusters.length; i++) { await writeCfg(`cluster${i}_mode`, 'max'); await writeCfg(`cluster${i}_max`, vals[Math.min(i, vals.length-1)]); }
+    toast(`已切换：${name}`);
+  } catch (e) { toast('失败', true); }
+  finally { setLoading(btn, false); }
 }
 
-window.onload = () => { setTimeout(initClusters, 100); };
+async function saveBatteryLimit() {
+  const v = document.getElementById('battLimitInput').value.trim();
+  await writeCfg('battery_limit', v);
+  toast(v ? `充电上限设为 ${v}%` : '已关闭充电限制');
+}
+
+window.onload = () => setTimeout(init, 150);
 </script>
 </body>
 </html>
