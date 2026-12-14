@@ -1,6 +1,6 @@
 id=cpu-probe
 name=CPU Control (OnePlus 12 / ColorOS 17)
-version=v1.0.0
-versionCode=100
+version=v4.0.0-liquid
+versionCode=400
 author=cpu-probe
-description=Real-time CPU frequency monitoring and control for OnePlus 12 / ColorOS 17. Supports per-cluster min/max locking, governor switching, ColorOS ceiling bypass, and one-tap restore. All writes are guarded; unsupported nodes are skipped.
+description=Full-stack CPU frequency, thermal, and battery health control for OnePlus 12 / ColorOS 17. Liquid Glass UI with real-time monitoring, per-cluster tuning, core-level hotplug, and charge limiting.
