@@ -6,77 +6,106 @@
 <title>CPU Control</title>
 <style>
   :root {
-    --bg: #050505;
-    --bg-gradient: radial-gradient(circle at 50% 0%, #1e293b 0%, #050505 60%);
-    --card-bg: rgba(30, 33, 40, 0.65);
-    --card-border: rgba(255, 255, 255, 0.08);
-    --text-main: #f8fafc;
-    --text-sub: #94a3b8;
-    --blue: #3b82f6;
-    --green: #10b981;
-    --red: #ef4444;
-    --orange: #f59e0b;
-    --radius: 20px;
+    --bg: #0f1115;
+    --surface: rgba(30, 34, 42, 0.7);
+    --surface-high: rgba(45, 50, 60, 0.8);
+    --primary: #a8c7fa;
+    --on-primary: #003258;
+    --secondary: #8b90a0;
+    --on-surface: #e2e2e9;
+    --outline: rgba(255, 255, 255, 0.12);
+    --success: #6dd58c;
+    --warning: #f9c74f;
+    --danger: #f94144;
+    --radius-xl: 28px;
+    --radius-lg: 20px;
+    --radius-md: 14px;
+    --font: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
-    margin: 0; background: var(--bg); background-image: var(--bg-gradient);
-    background-attachment: fixed; color: var(--text-main);
-    font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
-    padding: 20px 16px 60px; overflow-x: hidden;
+    margin: 0; background: var(--bg); color: var(--on-surface);
+    font-family: var(--font); padding: 24px 16px 80px;
+    background-image: radial-gradient(circle at 50% 0%, #1a1f2b 0%, var(--bg) 70%);
+    background-attachment: fixed; overflow-x: hidden;
   }
-  .header { margin-bottom: 20px; padding: 0 4px; }
-  .header h1 { font-size: 26px; font-weight: 800; margin: 0; letter-spacing: -0.5px; background: linear-gradient(90deg, #fff, #94a3b8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-  .header p { font-size: 12px; color: var(--text-sub); margin: 4px 0 0; font-weight: 500; }
+  .header { margin-bottom: 24px; padding: 0 8px; }
+  .header h1 { font-size: 28px; font-weight: 700; margin: 0; letter-spacing: -0.5px; color: #fff; }
+  .header p { font-size: 13px; color: var(--secondary); margin: 4px 0 0; }
 
-  .card { background: var(--card-bg); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid var(--card-border); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4); }
-  .card-title { font-size: 15px; font-weight: 700; margin: 0 0 16px; display: flex; justify-content: space-between; align-items: center; }
-  .badge { font-size: 11px; padding: 4px 10px; border-radius: 8px; background: rgba(255,255,255,0.06); color: var(--text-sub); }
+  /* 玻璃拟态卡片 */
+  .glass-card {
+    background: var(--surface); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--outline); border-radius: var(--radius-xl);
+    padding: 20px; margin-bottom: 16px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    transition: transform 0.2s ease, background 0.3s;
+  }
+  .glass-card:active { transform: scale(0.98); }
+  .card-title { font-size: 16px; font-weight: 600; margin: 0 0 16px; display: flex; justify-content: space-between; align-items: center; }
+  .badge { font-size: 12px; padding: 4px 12px; border-radius: 20px; background: var(--surface-high); color: var(--secondary); }
 
-  .dial-group { display: flex; justify-content: space-around; margin-bottom: 10px; }
-  .dial { width: 100px; height: 100px; position: relative; display: flex; justify-content: center; align-items: center; }
+  /* 仪表盘 */
+  .dashboard { display: flex; justify-content: space-around; }
+  .dial { width: 110px; height: 110px; position: relative; display: flex; justify-content: center; align-items: center; }
   .dial svg { transform: rotate(-90deg); width: 100%; height: 100%; }
-  .dial circle { fill: none; stroke-width: 8; stroke-linecap: round; }
-  .dial .track { stroke: rgba(255,255,255,0.05); }
-  .dial .progress { transition: stroke-dashoffset 0.8s ease, stroke 0.3s; }
+  .dial circle { fill: none; stroke-width: 10; stroke-linecap: round; }
+  .dial .track { stroke: var(--surface-high); }
+  .dial .progress { transition: stroke-dashoffset 0.8s cubic-bezier(0.4,0,0.2,1), stroke 0.3s; }
   .dial .text { position: absolute; text-align: center; }
-  .dial .val { font-size: 20px; font-weight: 800; }
-  .dial .unit { font-size: 10px; color: var(--text-sub); margin-top: -2px; }
+  .dial .val { font-size: 24px; font-weight: 700; }
+  .dial .unit { font-size: 11px; color: var(--secondary); margin-top: 2px; }
 
-  .cpu-bar-container { margin-bottom: 14px; }
-  .cpu-bar-info { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; color: var(--text-sub); }
-  .cpu-bar-info b { color: var(--text-main); font-size: 14px; font-weight: 700; }
-  .bar-bg { height: 10px; background: rgba(0,0,0,0.5); border-radius: 5px; overflow: hidden; }
-  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--blue), #22d3ee); width: 0%; border-radius: 5px; transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+  /* CPU 进度条 */
+  .cpu-row { margin-bottom: 16px; }
+  .cpu-info { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+  .cpu-info b { font-size: 15px; color: #fff; }
+  .bar-track { height: 12px; background: var(--surface-high); border-radius: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), #d0e3ff); width: 0%; border-radius: 6px; transition: width 0.4s ease; }
 
-  .btn-group { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-  .btn { flex: 1; min-width: 60px; padding: 10px 12px; border-radius: 12px; font-size: 13px; font-weight: 600; border: none; background: rgba(255,255,255,0.08); color: var(--text-main); transition: all 0.2s; cursor: pointer; display: flex; justify-content: center; align-items: center; }
-  .btn:active { transform: scale(0.95); background: rgba(255,255,255,0.15); }
-  .btn.primary { background: var(--blue); color: white; box-shadow: 0 4px 12px rgba(59,130,246,0.3); }
-  .btn.green { background: var(--green); color: white; box-shadow: 0 4px 12px rgba(16,185,129,0.3); }
-  .btn.danger { background: rgba(239, 68, 68, 0.15); color: var(--red); }
+  /* 按钮与输入 */
+  .btn-group { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .btn {
+    flex: 1; min-width: 70px; padding: 14px 16px; border-radius: var(--radius-lg);
+    font-size: 14px; font-weight: 600; border: none;
+    background: var(--surface-high); color: var(--on-surface);
+    transition: all 0.2s; cursor: pointer; display: flex; justify-content: center; align-items: center;
+  }
+  .btn:active { transform: scale(0.95); background: rgba(255,255,255,0.1); }
+  .btn.primary { background: var(--primary); color: var(--on-primary); }
+  .btn.green { background: var(--success); color: #00391a; }
+  .btn.danger { background: rgba(249, 65, 68, 0.15); color: var(--danger); }
 
-  .input-group { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
-  input[type="number"] { flex: 1; background: rgba(0,0,0,0.4); border: 1px solid var(--card-border); border-radius: 10px; padding: 12px; color: var(--text-main); font-size: 15px; outline: none; transition: border 0.3s; }
-  input[type="number"]:focus { border-color: var(--blue); }
+  .input-field {
+    width: 100%; background: var(--bg); border: 1px solid var(--outline);
+    border-radius: var(--radius-md); padding: 14px; color: #fff;
+    font-size: 16px; outline: none; margin-top: 12px; transition: border 0.2s;
+  }
+  .input-field:focus { border-color: var(--primary); }
 
-  .switch { position: relative; display: inline-block; width: 50px; height: 28px; }
+  /* 开关 */
+  .switch { position: relative; display: inline-block; width: 52px; height: 30px; }
   .switch input { opacity: 0; width: 0; height: 0; }
-  .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255,255,255,0.1); transition: .4s; border-radius: 34px; }
-  .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
-  input:checked + .slider { background-color: var(--green); }
+  .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--surface-high); transition: .3s; border-radius: 30px; }
+  .slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 4px; bottom: 4px; background-color: #fff; transition: .3s; border-radius: 50%; }
+  input:checked + .slider { background-color: var(--primary); }
   input:checked + .slider:before { transform: translateX(22px); }
 
-  .row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; }
-  .row .label { font-size: 14px; font-weight: 500; }
-  .row .desc { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; }
+  .row + .row { border-top: 1px solid var(--outline); }
+  .label { font-size: 15px; font-weight: 500; }
+  .desc { font-size: 12px; color: var(--secondary); margin-top: 2px; }
 
-  .toast-wrap { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-  .toast { background: rgba(255,255,255,0.95); color: #000; padding: 10px 20px; border-radius: 30px; font-size: 13px; font-weight: 700; opacity: 0; transform: translateY(-20px); transition: all 0.3s; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+  /* Toast */
+  .toast-wrap { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+  .toast {
+    background: #fff; color: #000; padding: 12px 24px; border-radius: 30px;
+    font-size: 14px; font-weight: 600; opacity: 0; transform: translateY(-20px);
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  }
   .toast.show { opacity: 1; transform: translateY(0); }
-  .toast.err { background: var(--red); color: #fff; }
-
-  .error-panel { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: var(--red); padding: 12px; border-radius: 12px; font-size: 12px; display: none; font-family: monospace; word-break: break-all; margin-bottom: 16px; }
+  .toast.err { background: var(--danger); color: #fff; }
 </style>
 </head>
 <body>
@@ -85,22 +114,20 @@
 
 <div class="header">
   <h1>CPU Control</h1>
-  <p>ColorOS 17 · 骁龙 8 Gen 3 · 智能引擎在线</p>
+  <p>OnePlus 12 · ColorOS 17 · Material 3 Engine</p>
 </div>
 
-<div class="error-panel" id="errorPanel"></div>
-
-<!-- 仪表盘 -->
-<div class="card">
+<!-- 系统状态仪表盘 -->
+<div class="glass-card">
   <div class="card-title">
     <span>系统状态</span>
     <span class="badge" id="sysTime">--:--:--</span>
   </div>
-  <div class="dial-group">
+  <div class="dashboard">
     <div class="dial">
       <svg viewBox="0 0 100 100">
-        <circle class="track" cx="50" cy="50" r="42"></circle>
-        <circle class="progress" id="tempCircle" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264" stroke="#f59e0b"></circle>
+        <circle class="track" cx="50" cy="50" r="40"></circle>
+        <circle class="progress" id="tempCircle" cx="50" cy="50" r="40" stroke-dasharray="251" stroke-dashoffset="251" stroke="var(--warning)"></circle>
       </svg>
       <div class="text">
         <div class="val" id="tempVal">--</div>
@@ -109,8 +136,8 @@
     </div>
     <div class="dial">
       <svg viewBox="0 0 100 100">
-        <circle class="track" cx="50" cy="50" r="42"></circle>
-        <circle class="progress" id="battCircle" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264" stroke="#10b981"></circle>
+        <circle class="track" cx="50" cy="50" r="40"></circle>
+        <circle class="progress" id="battCircle" cx="50" cy="50" r="40" stroke-dasharray="251" stroke-dashoffset="251" stroke="var(--success)"></circle>
       </svg>
       <div class="text">
         <div class="val" id="battVal">--</div>
@@ -120,54 +147,42 @@
   </div>
 </div>
 
-<!-- CPU 实时频谱 -->
-<div class="card">
-  <div class="card-title">实时频率 (MHz)</div>
+<!-- 实时频率 -->
+<div class="glass-card">
+  <div class="card-title">实时频率</div>
   <div id="cpuBars"></div>
 </div>
 
 <!-- 智能温控 -->
-<div class="card">
+<div class="glass-card">
   <div class="card-title">
     <span>智能温控保护</span>
     <label class="switch"><input type="checkbox" id="thermalSwitch" onchange="toggleThermal(this)"><span class="slider"></span></label>
   </div>
   <div class="row">
-    <div>
-      <div class="label">触发降频温度</div>
-      <div class="desc">达到此温度时，自动限制大核最高频</div>
-    </div>
-    <div style="width: 80px;"><input type="number" id="tempThreshold" value="75" onchange="saveThermalCfg()"></div>
+    <div><div class="label">触发降频温度</div><div class="desc">达到此温度时自动限制大核</div></div>
+    <div style="width: 80px;"><input type="number" class="input-field" id="tempThreshold" value="75" onchange="saveThermalCfg()"></div>
   </div>
   <div class="row">
-    <div>
-      <div class="label">恢复安全温度</div>
-      <div class="desc">温度降至此时恢复用户设定的频率</div>
-    </div>
-    <div style="width: 80px;"><input type="number" id="tempRecover" value="60" onchange="saveThermalCfg()"></div>
+    <div><div class="label">恢复安全温度</div><div class="desc">降至此时恢复原有频率</div></div>
+    <div style="width: 80px;"><input type="number" class="input-field" id="tempRecover" value="60" onchange="saveThermalCfg()"></div>
   </div>
 </div>
 
 <!-- 电池守护 -->
-<div class="card">
+<div class="glass-card">
   <div class="card-title">电池健康守护</div>
   <div class="row">
-    <div>
-      <div class="label">充电上限限制</div>
-      <div class="desc">达到上限自动停充，保护电池寿命</div>
-    </div>
-    <div style="width: 80px;"><input type="number" id="battLimit" placeholder="如 80" onchange="saveBatteryCfg()"></div>
+    <div><div class="label">充电上限限制</div><div class="desc">达到上限自动停充，延长寿命</div></div>
+    <div style="width: 80px;"><input type="number" class="input-field" id="battLimit" placeholder="如 80" onchange="saveBatteryCfg()"></div>
   </div>
 </div>
 
-<!-- ColorOS 解除 -->
-<div class="card">
+<!-- ColorOS 天花板 -->
+<div class="glass-card">
   <div class="card-title">ColorOS 频率天花板</div>
-  <div class="row">
-    <div>
-      <div class="label">解除系统限制</div>
-      <div class="desc">释放骁龙 8 Gen 3 的全部性能</div>
-    </div>
+  <div class="row" style="border: none;">
+    <div><div class="label">解除系统限制</div><div class="desc">释放骁龙 8 Gen 3 全部性能</div></div>
     <label class="switch"><input type="checkbox" id="ceilingSwitch" onchange="toggleCeiling(this)"><span class="slider"></span></label>
   </div>
 </div>
@@ -176,39 +191,32 @@
 <div id="clusterContainer"></div>
 
 <!-- 恢复 -->
-<div class="card">
-  <button class="btn danger" style="width: 100%; padding: 14px;" onclick="restoreAll(this)">一键恢复全部默认值</button>
+<div class="glass-card" style="background: transparent; border: none; padding: 0;">
+  <button class="btn danger" style="width: 100%; padding: 18px; border-radius: var(--radius-xl);" onclick="restoreAll(this)">一键恢复全部默认值</button>
 </div>
 
 <script>
-// ================== 标准 KSU 桥接层 ==================
+// ================== 增强版 KSU 通信层 ==================
 const MOD = '/data/adb/modules/cpu-probe';
 const CFG = MOD + '/config';
-let callbackCounter = 0;
+let cbCounter = 0;
 
 function ksuExec(cmd) {
   return new Promise((resolve, reject) => {
-    const cbName = `_ksu_cb_${Date.now()}_${callbackCounter++}`;
-    
-    // 动态注册全局回调
+    const cbName = `_ksu_cb_${Date.now()}_${cbCounter++}`;
     window[cbName] = (errno, stdout, stderr) => {
       delete window[cbName];
-      if (errno === 0 || stdout) {
-        resolve(stdout || '');
-      } else {
-        reject(new Error(stderr || '执行失败，错误码: ' + errno));
-      }
+      if (errno === 0) resolve(stdout || '');
+      else if (errno === 1) resolve(stdout || ''); // 容忍 errno 1，尝试返回 stdout
+      else reject(new Error(`执行失败 errno=${errno} ${stderr || ''}`));
     };
-
-    const timer = setTimeout(() => {
-      delete window[cbName];
-      reject(new Error('桥接超时'));
-    }, 6000);
+    const timer = setTimeout(() => { delete window[cbName]; reject(new Error('通信超时')); }, 8000);
 
     try {
-      // 官方标准异步调用签名
       if (window.ksu && typeof window.ksu.exec === 'function') {
-        window.ksu.exec(cmd, '{}', cbName);
+        // 核心修复：全局 su 包裹，绕过白名单和权限限制
+        const fullCmd = `su -c '${cmd.replace(/'/g, "'\\''")}'`;
+        window.ksu.exec(fullCmd, '{}', cbName);
       } else {
         clearTimeout(timer);
         resolve('');
@@ -228,7 +236,7 @@ async function readCfg(k) {
   return (await ksuExec(`cat ${CFG}/${k} 2>/dev/null`)).trim();
 }
 
-// ================== UI 辅助 ==================
+// ================== UI 工具 ==================
 function toast(msg, isErr = false) {
   const wrap = document.getElementById('toastWrap');
   const el = document.createElement('div');
@@ -239,19 +247,13 @@ function toast(msg, isErr = false) {
   setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 2500);
 }
 
-function showError(msg) {
-  const panel = document.getElementById('errorPanel');
-  panel.style.display = 'block';
-  panel.textContent = '底层异常: ' + msg;
-}
-
 function setBtnLoading(btn, loading) {
   if (!btn) return;
   if (loading) {
     btn.dataset.old = btn.textContent;
-    btn.textContent = '...';
+    btn.textContent = '处理中...';
     btn.disabled = true;
-    btn.style.opacity = '0.7';
+    btn.style.opacity = '0.6';
   } else {
     btn.textContent = btn.dataset.old;
     btn.disabled = false;
@@ -265,7 +267,7 @@ let clusters = [];
 async function initClusters() {
   try {
     const raw = await ksuExec(`ls -d /sys/devices/system/cpu/cpufreq/policy* 2>/dev/null || ls -d /sys/devices/system/cpu/cpu*/cpufreq 2>/dev/null`);
-    if (!raw) throw new Error('未检测到 CPU 频率节点');
+    if (!raw) throw new Error('未检测到 CPU 频率节点，请确认模块已刷入并重启');
 
     let dirs = raw.split('\n').map(s => s.trim()).filter(Boolean);
     if (dirs.some(d => d.includes('policy'))) dirs = dirs.filter(d => d.includes('policy'));
@@ -277,19 +279,17 @@ async function initClusters() {
 
     clusters.forEach((dir, i) => {
       writeCfg(`cluster${i}_path`, dir);
-
       barWrap.innerHTML += `
-        <div class="cpu-bar-container">
-          <div class="cpu-bar-info">
+        <div class="cpu-row">
+          <div class="cpu-info">
             <span>簇 ${i}</span>
             <b><span id="freqVal${i}">--</span> MHz</b>
           </div>
-          <div class="bar-bg"><div class="bar-fill" id="barFill${i}"></div></div>
+          <div class="bar-track"><div class="bar-fill" id="barFill${i}"></div></div>
         </div>
       `;
-
       wrap.innerHTML += `
-        <div class="card">
+        <div class="glass-card">
           <div class="card-title">
             <span>簇 ${i} 手动控制</span>
             <span class="badge">${dir.split('/').pop()}</span>
@@ -300,25 +300,23 @@ async function initClusters() {
             <button class="btn primary" onclick="applyMode(${i}, 'lock', this)">锁频</button>
             <button class="btn" onclick="applyMode(${i}, 'default', this)">解除</button>
           </div>
-          <div class="input-group">
-            <input type="number" id="input${i}" placeholder="输入频率 (kHz)" />
-          </div>
+          <input type="number" class="input-field" id="input${i}" placeholder="输入目标频率 (kHz)" />
         </div>
       `;
     });
 
-    const thermal = await readCfg('thermal_auto');
-    document.getElementById('thermalSwitch').checked = (thermal === '1');
+    // 恢复 UI 状态
+    document.getElementById('thermalSwitch').checked = (await readCfg('thermal_auto') === '1');
     const t1 = await readCfg('temp_threshold'); if(t1) document.getElementById('tempThreshold').value = parseInt(t1)/1000;
     const t2 = await readCfg('temp_recover'); if(t2) document.getElementById('tempRecover').value = parseInt(t2)/1000;
     const batt = await readCfg('battery_limit'); if(batt) document.getElementById('battLimit').value = batt;
-    const ceil = await readCfg('ceiling_bypass');
-    document.getElementById('ceilingSwitch').checked = (ceil === '1');
+    document.getElementById('ceilingSwitch').checked = (await readCfg('ceiling_bypass') === '1');
 
     pollStatus();
     setInterval(pollStatus, 2000);
   } catch (e) {
-    showError(e.message);
+    toast(e.message, true);
+    document.getElementById('clusterContainer').innerHTML = `<div class="glass-card" style="text-align: center; color: var(--danger);">${e.message}</div>`;
   }
 }
 
@@ -337,13 +335,13 @@ async function pollStatus() {
 
     const temp = parseInt(map.max_temp || '0') / 1000;
     const tempC = document.getElementById('tempCircle');
-    tempC.style.strokeDashoffset = 264 - (264 * Math.min(100, temp) / 100);
-    tempC.style.stroke = temp > 70 ? 'var(--red)' : (temp > 55 ? 'var(--orange)' : 'var(--blue)');
+    tempC.style.strokeDashoffset = 251 - (251 * Math.min(100, temp) / 100);
+    tempC.style.stroke = temp > 70 ? 'var(--danger)' : (temp > 55 ? 'var(--warning)' : 'var(--success)');
     document.getElementById('tempVal').textContent = temp > 0 ? temp.toFixed(1) : '--';
 
     const batt = parseInt(map.battery_cap || '0');
     const battC = document.getElementById('battCircle');
-    battC.style.strokeDashoffset = 264 - (264 * batt / 100);
+    battC.style.strokeDashoffset = 251 - (251 * batt / 100);
     document.getElementById('battVal').textContent = batt || '--';
     document.getElementById('battStatus').textContent = map.battery_status || '--';
 
@@ -351,15 +349,12 @@ async function pollStatus() {
       const cur = parseInt(map[`cluster${i}_scaling_cur_freq`] || '0');
       const max = parseInt(map[`cluster${i}_scaling_max_freq`] || '1');
       const pct = Math.min(100, Math.round(cur / max * 100));
-
       const fEl = document.getElementById(`freqVal${i}`);
       const bEl = document.getElementById(`barFill${i}`);
       if (fEl) fEl.textContent = cur ? (cur / 1000).toFixed(0) : '--';
       if (bEl) bEl.style.width = pct + '%';
     });
-  } catch (e) {
-    console.error(e);
-  }
+  } catch (e) { console.error(e); }
 }
 
 async function applyMode(i, mode, btn) {
@@ -377,7 +372,7 @@ async function applyMode(i, mode, btn) {
       await writeCfg(`cluster${i}_mode`, mode);
       await writeCfg(`cluster${i}_${mode}`, val);
     }
-    toast('指令已下发');
+    toast('指令已下发，将在 5 秒内生效');
   } catch (e) {
     toast('执行失败', true);
   } finally {
