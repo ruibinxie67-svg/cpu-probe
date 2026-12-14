@@ -1,19 +1,26 @@
 #!/system/bin/sh
+# CPU Control - service stage (Material 3 Flagship Engine)
 
 MODDIR=${0%/*}
 CFG="$MODDIR/config"
 STATUS="$MODDIR/status.txt"
 mkdir -p "$CFG" 2>/dev/null
 
+# 权限安全的写入函数：优先 root，失败则尝试 system
 safe_write() {
-  [ -e "$1" ] && [ -w "$1" ] || return 1
-  echo "$2" > "$1" 2>/dev/null
-  [ "$(cat "$1" 2>/dev/null)" = "$2" ] && return 0 || return 1
+  local p="$1" v="$2"
+  [ -e "$p" ] || return 1
+  echo "$v" > "$p" 2>/dev/null
+  [ "$(cat "$p" 2>/dev/null)" = "$v" ] && return 0
+  # 尝试以 system 用户写入 (解决 errno 1)
+  su -c "echo $v > $p" 1000 1000 2>/dev/null
+  [ "$(cat "$p" 2>/dev/null)" = "$v" ] && return 0
+  return 1
 }
 
 get_cfg() { cat "$CFG/$1" 2>/dev/null; }
 
-# 自动温控逻辑（带滞回）
+# 自动温控 (滞回逻辑)
 auto_thermal() {
   [ "$(get_cfg thermal_auto)" = "1" ] || return 0
   local thres=$(get_cfg temp_threshold); [ -z "$thres" ] && thres=75000
@@ -61,7 +68,7 @@ auto_battery() {
   fi
 }
 
-# 应用 WebUI 下发的配置
+# 应用用户指令
 apply_user_cmds() {
   for i in 0 1 2; do
     local dir=$(get_cfg "cluster${i}_path"); [ -n "$dir" ] && [ -d "$dir" ] || continue
@@ -70,7 +77,7 @@ apply_user_cmds() {
     case "$mode" in
       min) safe_write "$dir/scaling_min_freq" "$(get_cfg cluster${i}_min)" ;;
       max) safe_write "$dir/scaling_max_freq" "$(get_cfg cluster${i}_max)" ;;
-      lock) 
+      lock)
         local v=$(get_cfg "cluster${i}_lock")
         safe_write "$dir/scaling_governor" "userspace" 2>/dev/null
         safe_write "$dir/scaling_setspeed" "$v" || {
@@ -79,6 +86,7 @@ apply_user_cmds() {
     esac
   done
 
+  # ColorOS 天花板解除
   if [ "$(get_cfg ceiling_bypass)" = "1" ]; then
     local big_max=$(cat /sys/devices/system/cpu/cpu7/cpufreq/cpuinfo_max_freq 2>/dev/null)
     [ -n "$big_max" ] && safe_write "/sys/kernel/msm_performance/parameters/cpu_max_freq" "$big_max"
@@ -86,7 +94,7 @@ apply_user_cmds() {
   fi
 }
 
-# 合并快照输出，减少 I/O
+# 批量生成状态快照，减少 I/O
 write_status() {
   local tmp="$STATUS.tmp"; : > "$tmp" 2>/dev/null
   local max_temp=0
