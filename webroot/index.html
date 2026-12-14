@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>CPU Control</title>
+<style>
+  :root{
+    --bg:#0d0f12; --card:#161a20; --line:#242a33;
+    --txt:#e8edf3; --sub:#8b97a8; --accent:#3b82f6; --accent2:#22c55e;
+    --warn:#f59e0b; --danger:#ef4444; --radius:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;padding:16px 14px 40px}
+  h1{font-size:19px;font-weight:700;margin:0 0 2px}
+  .sub{font-size:12px;color:var(--sub);margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+  .card h2{font-size:14px;margin:0 0 10px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+  .row{display:flex;justify-content:space-between;align-items:center;margin:8px 0;font-size:13px}
+  .row .k{color:var(--sub)}
+  .row .v{font-variant-numeric:tabular-nums;font-weight:600}
+  .bar{height:6px;background:#20262e;border-radius:3px;overflow:hidden;margin-top:4px}
+  .bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%;transition:width .35s ease}
+  .ctrl{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  button{border:1px solid var(--line);background:#1e242c;color:var(--txt);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.green{background:var(--accent2);border-color:var(--accent2);color:#06110a}
+  button.danger{background:#2a1414;border-color:#4a1d1d;color:#fca5a5}
+  input[type=number]{width:100%;background:#0f1318;border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--txt);font-size:13px;outline:none}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .hint{font-size:11px;color:var(--sub);line-height:1.5;margin-top:8px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1e242c;border:1px solid var(--line);color:var(--txt);padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;max-width:90%}
+  .toast.show{opacity:1}
+  .tag{font-size:11px;padding:2px 8px;border-radius:999px;background:#1e242c;color:var(--sub);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+
+<h1>CPU Control</h1>
+<div class="sub">OnePlus 12 · ColorOS 17 · 实时监测与调节</div>
+
+<!-- 实时状态 -->
+<div class="card">
+  <h2><span>实时状态</span><span class="tag" id="ts">--</span></h2>
+  <div id="live"></div>
+</div>
+
+<!-- 预设 -->
+<div class="card">
+  <h2>预设模式</h2>
+  <div class="ctrl">
+    <button onclick="preset('powersave')">省电</button>
+    <button class="primary" onclick="preset('balanced')">均衡</button>
+    <button onclick="preset('performance')">性能</button>
+    <button class="green" onclick="preset('gaming')">游戏</button>
+  </div>
+  <div class="hint">预设会同时调整三簇的频率上限，不会触碰 ColorOS 底层天花板。</div>
+</div>
+
+<!-- ColorOS 天花板 -->
+<div class="card">
+  <h2>ColorOS 频率天花板</h2>
+  <div class="row">
+    <span class="k">解除全局限制</span>
+    <button id="ceilBtn" onclick="toggleCeiling()">检测中...</button>
+  </div>
+  <div class="hint">一加/ColorOS 会把大核压在硬件上限的 58%。开启后模块会持续把上限推回硬件最大值；关闭则恢复系统默认管控。</div>
+</div>
+
+<!-- 分簇控制 -->
+<div id="clusters"></div>
+
+<!-- 底部 -->
+<div class="card">
+  <h2>恢复与维护</h2>
+  <div class="ctrl">
+    <button class="danger" onclick="restoreAll()">一键恢复全部原始值</button>
+  </div>
+  <div class="hint">恢复操作会从模块开机备份中读取原始 min/max/governor 并写回。如果备份不存在，会尽量恢复为系统默认，不保证 100% 原始。</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- KernelSU exec bridge ----------
+// KernelSU WebUI exposes a global ksu object. Fallback if not available.
+const sh = async (cmd) => {
+  if (typeof ksu !== 'undefined' && ksu.exec) {
+    const { errno, stdout, stderr } = await ksu.exec(cmd);
+    return errno === 0 ? stdout : (stderr || '');
+  }
+  // Dev fallback (open in browser): return empty
+  return '';
+};
+
+const MOD = '/data/adb/modules/cpu-probe';
+const CFG = MOD + '/config';
+
+async function writeCfg(key, val){
+  await sh(`mkdir -p ${CFG}; printf '%s' '${String(val).replace(/'/g,"'\\''")}' > ${CFG}/${key}`);
+}
+
+async function readCfg(key){
+  return (await sh(`cat ${CFG}/${key} 2>/dev/null`)).trim();
+}
+
+// ---------- toast ----------
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+// ---------- discover clusters on first load ----------
+async function discoverClusters(){
+  const raw = await sh(`for d in /sys/devices/system/cpu/cpu*/cpufreq /sys/devices/system/cpu/cpufreq/policy*; do [ -d "$d" ] && echo "$d"; done | sort -u`);
+  const dirs = raw.split('\n').map(s=>s.trim()).filter(Boolean);
+  // prefer policy* if both exist
+  const hasPolicy = dirs.some(d=>d.includes('/cpufreq/policy'));
+  const use = hasPolicy ? dirs.filter(d=>d.includes('/cpufreq/policy')) : dirs;
+  // de-dup by parent cpu number not needed; policy* already unique
+  const uniq = [...new Set(use)];
+  // limit to 3 logical clusters for UI clarity; if more, keep first 3
+  return uniq.slice(0,3);
+}
+
+// ---------- render clusters ----------
+let clusterDirs = [];
+
+function renderClusters(){
+  const wrap = document.getElementById('clusters');
+  wrap.innerHTML = '';
+  clusterDirs.forEach((dir, i)=>{
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <h2><span>簇 ${i} <span class="tag">${dir.split('/').pop()}</span></span></h2>
+      <div class="row"><span class="k">当前频率</span><span class="v" id="cur${i}">--</span></div>
+      <div class="bar"><i id="bar${i}"></i></div>
+      <div class="row"><span class="k">min / max</span><span class="v" id="mm${i}">-- / --</span></div>
+      <div class="row"><span class="k">调度器</span><span class="v" id="gov${i}">--</span></div>
+      <div class="ctrl">
+        <button onclick="setMode(${i},'min')">设最低</button>
+        <button onclick="setMode(${i},'max')">设最高</button>
+        <button class="primary" onclick="setMode(${i},'lock')">锁定频率</button>
+        <button onclick="setMode(${i},'default')">解除</button>
+      </div>
+      <div class="grid2">
+        <div><div class="hint">输入频率 (kHz)</div><input type="number" id="in${i}" placeholder="例如 1800000"></div>
+      </div>
+    `;
+    wrap.appendChild(card);
+    writeCfg(`cluster${i}_path`, dir);
+  });
+}
+
+// ---------- preset ----------
+async function preset(name){
+  const map = {
+    powersave:   [1200000, 1800000, 2200000],
+    balanced:    [1800000, 2400000, 2800000],
+    performance: [2200000, 2800000, 3200000],
+    gaming:      [2400000, 3000000, 3300000],
+  };
+  const vals = map[name];
+  for(let i=0;i<clusterDirs.length;i++){
+    await writeCfg(`cluster${i}_mode`, 'max');
+    await writeCfg(`cluster${i}_max`, vals[Math.min(i, vals.length-1)]);
+  }
+  toast(`已切换：${name}`);
+}
+
+// ---------- set mode ----------
+async function setMode(i, mode){
+  const input = document.getElementById(`in${i}`);
+  const val = input ? input.value.trim() : '';
+  if(mode !== 'default' && !/^\d+$/.test(val)){
+    toast('请输入有效频率（数字，单位 kHz）'); return;
+  }
+  if(mode === 'min'){
+    await writeCfg(`cluster${i}_mode`, 'min');
+    await writeCfg(`cluster${i}_min`, val);
+  } else if(mode === 'max'){
+    await writeCfg(`cluster${i}_mode`, 'max');
+    await writeCfg(`cluster${i}_max`, val);
+  } else if(mode === 'lock'){
+    await writeCfg(`cluster${i}_mode`, 'lock');
+    await writeCfg(`cluster${i}_lock`, val);
+  } else {
+    await writeCfg(`cluster${i}_mode`, 'default');
+    // also try to restore governor from backup
+    await sh(`d="${clusterDirs[i]}"; bk="${MOD}/backup"; g=$(ls "$bk"/*scaling_governor.bak 2>/dev/null | head -n1); [ -n "$g" ] && cat "$g" > "$d/scaling_governor" 2>/dev/null`);
+  }
+  toast('已应用，守护进程将在 15 秒内生效');
+}
+
+// ---------- ceiling ----------
+async function toggleCeiling(){
+  const cur = await readCfg('ceiling_bypass');
+  const next = cur === '1' ? '0' : '1';
+  await writeCfg('ceiling_bypass', next);
+  updateCeilBtn(next);
+  toast(next === '1' ? '已开启天花板解除' : '已关闭天花板解除');
+}
+
+function updateCeilBtn(v){
+  const b = document.getElementById('ceilBtn');
+  if(v === '1'){ b.textContent = '已开启 · 点击关闭'; b.className = 'green'; }
+  else { b.textContent = '已关闭 · 点击开启'; b.className = ''; }
+}
+
+// ---------- restore ----------
+async function restoreAll(){
+  if(!confirm('将尝试把三簇的 min/max/governor 恢复为开机时备份的值。继续？')) return;
+  await sh(`for i in 0 1 2; do
+    d=$(cat "${CFG}/cluster\${i}_path" 2>/dev/null); [ -z "$d" ] && continue;
+    name=$(echo "$d" | sed 's|/sys/devices/system/cpu/||; s|/|_|g');
+    bk="${MOD}/backup";
+    for f in scaling_min_freq scaling_max_freq scaling_governor; do
+      src="$bk/\${name}_\${f}.bak";
+      [ -r "$src" ] && cat "$src" > "$d/$f" 2>/dev/null;
+    done
+  done`);
+  for(let i=0;i<clusterDirs.length;i++) await writeCfg(`cluster${i}_mode`, 'default');
+  await writeCfg('ceiling_bypass', '0');
+  updateCeilBtn('0');
+  toast('已尝试恢复原始值');
+}
+
+// ---------- live poll ----------
+async function poll(){
+  const txt = await sh(`cat ${MOD}/status.txt 2>/dev/null`);
+  const map = {};
+  txt.split('\n').forEach(line=>{
+    const p = line.indexOf('=');
+    if(p>0) map[line.slice(0,p)] = line.slice(p+1);
+  });
+  document.getElementById('ts').textContent = map.ts || '--';
+
+  clusterDirs.forEach((dir, i)=>{
+    const cur = parseInt(map[`cluster${i}_scaling_cur_freq`] || '0', 10);
+    const min = parseInt(map[`cluster${i}_scaling_min_freq`] || '0', 10);
+    const max = parseInt(map[`cluster${i}_scaling_max_freq`] || '0', 10);
+    const gov = map[`cluster${i}_scaling_governor`] || '--';
+
+    const curEl = document.getElementById(`cur${i}`);
+    const barEl = document.getElementById(`bar${i}`);
+    const mmEl = document.getElementById(`mm${i}`);
+    const govEl = document.getElementById(`gov${i}`);
+    if(!curEl) return;
+
+    curEl.textContent = cur ? (cur/1000).toFixed(0) + ' MHz' : '--';
+    mmEl.textContent = (min? (min/1000).toFixed(0):'--') + ' / ' + (max? (max/1000).toFixed(0):'--') + ' MHz';
+    govEl.textContent = gov;
+    if(barEl && max > 0){
+      barEl.style.width = Math.min(100, Math.round(cur/max*100)) + '%';
+    }
+  });
+
+  const ceil = await readCfg('ceiling_bypass');
+  updateCeilBtn(ceil === '1' ? '1' : '0');
+}
+
+// ---------- init ----------
+(async function(){
+  clusterDirs = await discoverClusters();
+  if(clusterDirs.length === 0){
+    document.getElementById('clusters').innerHTML =
+      '<div class="card"><div class="hint">未检测到 cpufreq 节点。请确认模块已正确安装并重启。</div></div>';
+    return;
+  }
+  renderClusters();
+  // restore saved ceiling state
+  const ceil = await readCfg('ceiling_bypass');
+  updateCeilBtn(ceil === '1' ? '1' : '0');
+  poll();
+  setInterval(poll, 3000);
+})();
+</script>
+</body>
+</html>
