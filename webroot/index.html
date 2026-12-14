@@ -7,8 +7,8 @@
 <style>
   :root {
     --bg: #050505;
-    --bg-gradient: radial-gradient(circle at 50% -20%, #1e293b 0%, #050505 60%);
-    --card-bg: rgba(30, 33, 40, 0.6);
+    --bg-gradient: radial-gradient(circle at 50% 0%, #1e293b 0%, #050505 60%);
+    --card-bg: rgba(30, 33, 40, 0.65);
     --card-border: rgba(255, 255, 255, 0.08);
     --text-main: #f8fafc;
     --text-sub: #94a3b8;
@@ -25,23 +25,14 @@
     font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
     padding: 20px 16px 60px; overflow-x: hidden;
   }
-  
-  /* 标题 */
   .header { margin-bottom: 20px; padding: 0 4px; }
   .header h1 { font-size: 26px; font-weight: 800; margin: 0; letter-spacing: -0.5px; background: linear-gradient(90deg, #fff, #94a3b8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
   .header p { font-size: 12px; color: var(--text-sub); margin: 4px 0 0; font-weight: 500; }
 
-  /* 卡片通用 */
-  .card {
-    background: var(--card-bg); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
-    border: 1px solid var(--card-border); border-radius: var(--radius);
-    padding: 18px; margin-bottom: 16px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-  }
+  .card { background: var(--card-bg); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid var(--card-border); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4); }
   .card-title { font-size: 15px; font-weight: 700; margin: 0 0 16px; display: flex; justify-content: space-between; align-items: center; }
   .badge { font-size: 11px; padding: 4px 10px; border-radius: 8px; background: rgba(255,255,255,0.06); color: var(--text-sub); }
 
-  /* 顶部双环（温度/电池） */
   .dial-group { display: flex; justify-content: space-around; margin-bottom: 10px; }
   .dial { width: 100px; height: 100px; position: relative; display: flex; justify-content: center; align-items: center; }
   .dial svg { transform: rotate(-90deg); width: 100%; height: 100%; }
@@ -52,37 +43,23 @@
   .dial .val { font-size: 20px; font-weight: 800; }
   .dial .unit { font-size: 10px; color: var(--text-sub); margin-top: -2px; }
 
-  /* CPU 频谱条 */
   .cpu-bar-container { margin-bottom: 14px; }
   .cpu-bar-info { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; color: var(--text-sub); }
   .cpu-bar-info b { color: var(--text-main); font-size: 14px; font-weight: 700; }
-  .bar-bg { height: 10px; background: rgba(0,0,0,0.5); border-radius: 5px; overflow: hidden; position: relative; }
+  .bar-bg { height: 10px; background: rgba(0,0,0,0.5); border-radius: 5px; overflow: hidden; }
   .bar-fill { height: 100%; background: linear-gradient(90deg, var(--blue), #22d3ee); width: 0%; border-radius: 5px; transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
 
-  /* 按钮组 */
   .btn-group { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-  .btn {
-    flex: 1; min-width: 60px; padding: 10px 12px; border-radius: 12px;
-    font-size: 13px; font-weight: 600; border: none; background: rgba(255,255,255,0.08);
-    color: var(--text-main); transition: all 0.2s; cursor: pointer;
-    display: flex; justify-content: center; align-items: center;
-  }
+  .btn { flex: 1; min-width: 60px; padding: 10px 12px; border-radius: 12px; font-size: 13px; font-weight: 600; border: none; background: rgba(255,255,255,0.08); color: var(--text-main); transition: all 0.2s; cursor: pointer; display: flex; justify-content: center; align-items: center; }
   .btn:active { transform: scale(0.95); background: rgba(255,255,255,0.15); }
   .btn.primary { background: var(--blue); color: white; box-shadow: 0 4px 12px rgba(59,130,246,0.3); }
   .btn.green { background: var(--green); color: white; box-shadow: 0 4px 12px rgba(16,185,129,0.3); }
   .btn.danger { background: rgba(239, 68, 68, 0.15); color: var(--red); }
-  .btn.active { background: var(--blue); color: white; }
 
-  /* 输入框 */
   .input-group { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
-  input[type="number"] {
-    flex: 1; background: rgba(0,0,0,0.4); border: 1px solid var(--card-border);
-    border-radius: 10px; padding: 12px; color: var(--text-main); font-size: 15px;
-    outline: none; transition: border 0.3s;
-  }
+  input[type="number"] { flex: 1; background: rgba(0,0,0,0.4); border: 1px solid var(--card-border); border-radius: 10px; padding: 12px; color: var(--text-main); font-size: 15px; outline: none; transition: border 0.3s; }
   input[type="number"]:focus { border-color: var(--blue); }
-  
-  /* 开关 */
+
   .switch { position: relative; display: inline-block; width: 50px; height: 28px; }
   .switch input { opacity: 0; width: 0; height: 0; }
   .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255,255,255,0.1); transition: .4s; border-radius: 34px; }
@@ -90,18 +67,15 @@
   input:checked + .slider { background-color: var(--green); }
   input:checked + .slider:before { transform: translateX(22px); }
 
-  /* 行对齐 */
   .row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; }
   .row .label { font-size: 14px; font-weight: 500; }
   .row .desc { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
 
-  /* Toast 提示 */
   .toast-wrap { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
   .toast { background: rgba(255,255,255,0.95); color: #000; padding: 10px 20px; border-radius: 30px; font-size: 13px; font-weight: 700; opacity: 0; transform: translateY(-20px); transition: all 0.3s; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
   .toast.show { opacity: 1; transform: translateY(0); }
   .toast.err { background: var(--red); color: #fff; }
-  
-  /* 错误提示 */
+
   .error-panel { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: var(--red); padding: 12px; border-radius: 12px; font-size: 12px; display: none; font-family: monospace; word-break: break-all; margin-bottom: 16px; }
 </style>
 </head>
@@ -116,14 +90,13 @@
 
 <div class="error-panel" id="errorPanel"></div>
 
-<!-- 仪表盘 (温度/电池) -->
+<!-- 仪表盘 -->
 <div class="card">
   <div class="card-title">
     <span>系统状态</span>
     <span class="badge" id="sysTime">--:--:--</span>
   </div>
   <div class="dial-group">
-    <!-- 温度环 -->
     <div class="dial">
       <svg viewBox="0 0 100 100">
         <circle class="track" cx="50" cy="50" r="42"></circle>
@@ -134,11 +107,10 @@
         <div class="unit">核心温度 ℃</div>
       </div>
     </div>
-    <!-- 电池环 -->
     <div class="dial">
       <svg viewBox="0 0 100 100">
         <circle class="track" cx="50" cy="50" r="42"></circle>
-        <circle class="progress" id="battCircle" cx="50" cy="50" r="42" stroke-dasharray="2664" stroke-dashoffset="264" stroke="#10b981"></circle>
+        <circle class="progress" id="battCircle" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264" stroke="#10b981"></circle>
       </svg>
       <div class="text">
         <div class="val" id="battVal">--</div>
@@ -209,31 +181,54 @@
 </div>
 
 <script>
-// ================= 基础通信 =================
+// ================== 标准 KSU 桥接层 ==================
 const MOD = '/data/adb/modules/cpu-probe';
 const CFG = MOD + '/config';
+let callbackCounter = 0;
 
-function exec(cmd) {
+function ksuExec(cmd) {
   return new Promise((resolve, reject) => {
-    if (typeof ksu === 'undefined' || !ksu.exec) return resolve('');
-    const timer = setTimeout(() => reject(new Error('执行超时')), 5000);
-    ksu.exec(cmd, '{}', (errno, stdout, stderr) => {
+    const cbName = `_ksu_cb_${Date.now()}_${callbackCounter++}`;
+    
+    // 动态注册全局回调
+    window[cbName] = (errno, stdout, stderr) => {
+      delete window[cbName];
+      if (errno === 0 || stdout) {
+        resolve(stdout || '');
+      } else {
+        reject(new Error(stderr || '执行失败，错误码: ' + errno));
+      }
+    };
+
+    const timer = setTimeout(() => {
+      delete window[cbName];
+      reject(new Error('桥接超时'));
+    }, 6000);
+
+    try {
+      // 官方标准异步调用签名
+      if (window.ksu && typeof window.ksu.exec === 'function') {
+        window.ksu.exec(cmd, '{}', cbName);
+      } else {
+        clearTimeout(timer);
+        resolve('');
+      }
+    } catch (e) {
       clearTimeout(timer);
-      if (errno === 0) resolve(stdout || '');
-      else resolve(stdout || ''); // 强行返回以防 KSU 误报
-    });
+      reject(e);
+    }
   });
 }
 
 async function writeCfg(k, v) {
   const s = String(v).replace(/'/g, "'\\''");
-  await exec(`mkdir -p ${CFG} && printf '%s' '${s}' > ${CFG}/${k}`);
+  await ksuExec(`mkdir -p ${CFG} && printf '%s' '${s}' > ${CFG}/${k}`);
 }
 async function readCfg(k) {
-  return (await exec(`cat ${CFG}/${k} 2>/dev/null`)).trim();
+  return (await ksuExec(`cat ${CFG}/${k} 2>/dev/null`)).trim();
 }
 
-// ================= UI 工具 =================
+// ================== UI 辅助 ==================
 function toast(msg, isErr = false) {
   const wrap = document.getElementById('toastWrap');
   const el = document.createElement('div');
@@ -247,7 +242,7 @@ function toast(msg, isErr = false) {
 function showError(msg) {
   const panel = document.getElementById('errorPanel');
   panel.style.display = 'block';
-  panel.textContent = '底层通信错误: ' + msg;
+  panel.textContent = '底层异常: ' + msg;
 }
 
 function setBtnLoading(btn, loading) {
@@ -264,13 +259,12 @@ function setBtnLoading(btn, loading) {
   }
 }
 
-// ================= 业务逻辑 =================
+// ================== 业务逻辑 ==================
 let clusters = [];
 
-// 自动发现簇并渲染卡片
 async function initClusters() {
   try {
-    const raw = await exec(`ls -d /sys/devices/system/cpu/cpufreq/policy* 2>/dev/null || ls -d /sys/devices/system/cpu/cpu*/cpufreq 2>/dev/null`);
+    const raw = await ksuExec(`ls -d /sys/devices/system/cpu/cpufreq/policy* 2>/dev/null || ls -d /sys/devices/system/cpu/cpu*/cpufreq 2>/dev/null`);
     if (!raw) throw new Error('未检测到 CPU 频率节点');
 
     let dirs = raw.split('\n').map(s => s.trim()).filter(Boolean);
@@ -278,16 +272,12 @@ async function initClusters() {
     clusters = [...new Set(dirs)].slice(0, 3);
 
     const wrap = document.getElementById('clusterContainer');
-    wrap.innerHTML = '';
-    
-    // 初始化 CPU 频谱条
     const barWrap = document.getElementById('cpuBars');
-    barWrap.innerHTML = '';
+    wrap.innerHTML = ''; barWrap.innerHTML = '';
 
     clusters.forEach((dir, i) => {
       writeCfg(`cluster${i}_path`, dir);
 
-      // 频谱条 HTML
       barWrap.innerHTML += `
         <div class="cpu-bar-container">
           <div class="cpu-bar-info">
@@ -298,7 +288,6 @@ async function initClusters() {
         </div>
       `;
 
-      // 控制卡片 HTML
       wrap.innerHTML += `
         <div class="card">
           <div class="card-title">
@@ -317,92 +306,73 @@ async function initClusters() {
         </div>
       `;
     });
-    
-    // 恢复 UI 状态
+
     const thermal = await readCfg('thermal_auto');
     document.getElementById('thermalSwitch').checked = (thermal === '1');
-    const t1 = await readCfg('temp_threshold');
-    if(t1) document.getElementById('tempThreshold').value = parseInt(t1)/1000;
-    const t2 = await readCfg('temp_recover');
-    if(t2) document.getElementById('tempRecover').value = parseInt(t2)/1000;
-    
-    const batt = await readCfg('battery_limit');
-    if(batt) document.getElementById('battLimit').value = batt;
-
+    const t1 = await readCfg('temp_threshold'); if(t1) document.getElementById('tempThreshold').value = parseInt(t1)/1000;
+    const t2 = await readCfg('temp_recover'); if(t2) document.getElementById('tempRecover').value = parseInt(t2)/1000;
+    const batt = await readCfg('battery_limit'); if(batt) document.getElementById('battLimit').value = batt;
     const ceil = await readCfg('ceiling_bypass');
     document.getElementById('ceilingSwitch').checked = (ceil === '1');
-    
-    // 开始轮询
+
     pollStatus();
     setInterval(pollStatus, 2000);
-    
   } catch (e) {
     showError(e.message);
   }
 }
 
-// 轮询状态
 async function pollStatus() {
   try {
-    const txt = await exec(`cat ${MOD}/status.txt 2>/dev/null`);
+    const txt = await ksuExec(`cat ${MOD}/status.txt 2>/dev/null`);
     if (!txt) return;
-    
+
     const map = {};
     txt.split('\n').forEach(l => {
       const idx = l.indexOf('=');
       if (idx > 0) map[l.slice(0, idx)] = l.slice(idx + 1);
     });
 
-    // 更新时间
     document.getElementById('sysTime').textContent = map.ts || '--:--:--';
 
-    // 温度环更新 (假设最高 100 度)
     const temp = parseInt(map.max_temp || '0') / 1000;
     const tempC = document.getElementById('tempCircle');
-    const tempOffset = 264 - (264 * Math.min(100, temp) / 100);
-    tempC.style.strokeDashoffset = tempOffset;
+    tempC.style.strokeDashoffset = 264 - (264 * Math.min(100, temp) / 100);
     tempC.style.stroke = temp > 70 ? 'var(--red)' : (temp > 55 ? 'var(--orange)' : 'var(--blue)');
     document.getElementById('tempVal').textContent = temp > 0 ? temp.toFixed(1) : '--';
 
-    // 电池环更新
     const batt = parseInt(map.battery_cap || '0');
     const battC = document.getElementById('battCircle');
     battC.style.strokeDashoffset = 264 - (264 * batt / 100);
     document.getElementById('battVal').textContent = batt || '--';
     document.getElementById('battStatus').textContent = map.battery_status || '--';
 
-    // CPU 频率条更新
     clusters.forEach((_, i) => {
       const cur = parseInt(map[`cluster${i}_scaling_cur_freq`] || '0');
       const max = parseInt(map[`cluster${i}_scaling_max_freq`] || '1');
       const pct = Math.min(100, Math.round(cur / max * 100));
-      
+
       const fEl = document.getElementById(`freqVal${i}`);
       const bEl = document.getElementById(`barFill${i}`);
       if (fEl) fEl.textContent = cur ? (cur / 1000).toFixed(0) : '--';
       if (bEl) bEl.style.width = pct + '%';
     });
-    
   } catch (e) {
     console.error(e);
   }
 }
 
-// 应用模式
 async function applyMode(i, mode, btn) {
   const input = document.getElementById(`input${i}`);
   const val = input ? input.value.trim() : '';
-  
   if (mode !== 'default' && !/^\d+$/.test(val)) {
-    toast('请输入正确的频率数值', true);
-    return;
+    toast('请输入正确的频率数值', true); return;
   }
-  
   setBtnLoading(btn, true);
   try {
     if (mode === 'default') {
       await writeCfg(`cluster${i}_mode`, 'default');
-      await exec(`d="${clusters[i]}"; bk="${MOD}/backup"; g=$(ls "$bk"/*scaling_governor.bak 2>/dev/null | head -n1); [ -n "$g" ] && cat "$g" > "$d/scaling_governor" 2>/dev/null`);
+      await ksuExec(`d="${clusters[i]}"; bk="${MOD}/backup"; g=$(ls "$bk"/*scaling_governor.bak 2>/dev/null | head -n1); [ -n "$g" ] && cat "$g" > "$d/scaling_governor" 2>/dev/null`);
     } else {
       await writeCfg(`cluster${i}_mode`, mode);
       await writeCfg(`cluster${i}_${mode}`, val);
@@ -415,7 +385,6 @@ async function applyMode(i, mode, btn) {
   }
 }
 
-// 保存温控设置
 async function saveThermalCfg() {
   const thres = document.getElementById('tempThreshold').value;
   const rec = document.getElementById('tempRecover').value;
@@ -430,7 +399,6 @@ async function toggleThermal(el) {
   toast(el.checked ? '温控自动保护已开启' : '温控保护已关闭');
 }
 
-// 保存电池设置
 async function saveBatteryCfg() {
   const limit = document.getElementById('battLimit').value;
   await writeCfg('battery_limit', limit);
@@ -446,7 +414,7 @@ async function restoreAll(btn) {
   if(!confirm('确认恢复所有频率为开机默认值？')) return;
   setBtnLoading(btn, true);
   try {
-    await exec(`for i in 0 1 2; do
+    await ksuExec(`for i in 0 1 2; do
       d=$(cat "${CFG}/cluster\${i}_path" 2>/dev/null); [ -z "$d" ] && continue;
       name=$(echo "$d" | sed 's|/sys/devices/system/cpu/||; s|/|_|g');
       bk="${MOD}/backup";
@@ -466,7 +434,6 @@ async function restoreAll(btn) {
   }
 }
 
-// 启动
 window.onload = () => { setTimeout(initClusters, 100); };
 </script>
 </body>
